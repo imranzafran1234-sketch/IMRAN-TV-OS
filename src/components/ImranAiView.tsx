@@ -98,20 +98,6 @@ export function ImranAiView({
     });
     setInput("");
     setError(null);
-
-    if (settings.customAiAppId || settings.useSystemDigitalAssistant) {
-      const targetName = settings.customAiAppId
-        ? customAiLabel || selectedCustomApp?.name || "Aplikasi AI Pilihan"
-        : "Apl Pembantu Digital Android TV";
-      onAddMessage({
-        id: `a-${Date.now()}`,
-        role: "assistant",
-        text: `Mesej anda telah disediakan untuk dihantar terus ke ${targetName}. Pada APK Tanix TX6 (Android 9), mesej dihantar automatik melalui ACTION_SEND / ACTION_ASSIST tanpa memerlukan alamat pelayan lokal.`,
-        timestamp: new Date().toLocaleTimeString("ms-MY", { hour: "2-digit", minute: "2-digit" }),
-      });
-      return;
-    }
-
     setLoading(true);
 
     try {
@@ -206,9 +192,9 @@ export function ImranAiView({
             <Sparkles className="h-4 w-4" />
             <span>
               {settings.customAiAppId
-                ? `Sambung Terus: ${customAiLabel}`
+                ? `Chat Dalam Apl · Disambung: ${customAiLabel}`
                 : settings.useSystemDigitalAssistant
-                  ? "Sambung Terus: Apl Pembantu Digital Android TV"
+                  ? "Chat Dalam Apl · Disambung: Apl Pembantu Digital Android TV"
                   : providerLabel}
             </span>
           </div>
@@ -216,7 +202,7 @@ export function ImranAiView({
             IMRAN AI
           </h1>
           <p className="text-xs text-slate-400 mt-1">
-            Terus bersambung ke aplikasi AI pilihan anda atau Apl Pembantu Digital Android TV — tiada alamat pelayan lokal diperlukan.
+            Ruang chat kekal di dalam IMRAN SMART TV walaupun bersambung dengan Apl Pembantu Digital Android TV atau aplikasi AI pilihan — tekan Hantar ke Apl hanya jika mahu membuka aplikasi luar.
           </p>
         </div>
 
@@ -324,7 +310,7 @@ export function ImranAiView({
                 Apl Pembantu Digital (Tetapan Android TV)
               </div>
               <div className="text-xs text-slate-400">
-                Pada APK Android TV, pilihan ini membuka &amp; melancarkan Apl Pembantu Digital yang anda pilih dalam Tetapan Android (ACTION_ASSIST).
+                Kekal bersambung ke Apl Pembantu Digital Android TV tanpa keluar dari ruang chat ini (guna Buka Pembantu / Hantar ke Apl jika mahu keluar).
               </div>
             </div>
           </div>
@@ -461,6 +447,34 @@ export function ImranAiView({
             >
               {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
               {listening ? "Berhenti" : "Suara"}
+            </button>
+          )}
+
+          {(hasCustomAi || settings.useSystemDigitalAssistant) && (
+            <button
+              type="button"
+              onClick={() => {
+                const targetName = hasCustomAi
+                  ? customAiLabel || selectedCustomApp?.name || "Aplikasi AI Pilihan"
+                  : "Apl Pembantu Digital Android TV";
+                const textToSend =
+                  input.trim() ||
+                  [...messages].reverse().find((m) => m.role === "user")?.text ||
+                  "";
+                if (selectedCustomApp) {
+                  onLaunchApp(selectedCustomApp);
+                  return;
+                }
+                setAssistantNotice(
+                  textToSend
+                    ? `Pada APK Tanix TX6, butang "Hantar ke Apl" menghantar mesej "${textToSend}" ke ${targetName} tanpa mengganggu chat biasa.`
+                    : `Taip mesej dahulu jika anda mahu menghantarnya ke ${targetName} pada APK Tanix TX6.`,
+                );
+              }}
+              className="tv-card px-4 py-3.5 rounded-xl bg-[#0C1017] text-xs font-semibold text-slate-200 cursor-pointer inline-flex items-center gap-1.5"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              Hantar ke Apl
             </button>
           )}
 

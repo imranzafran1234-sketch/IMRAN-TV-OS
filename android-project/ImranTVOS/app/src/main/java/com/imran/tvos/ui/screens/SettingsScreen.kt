@@ -43,6 +43,7 @@ import com.imran.tvos.data.model.ImranThemePreset
 import com.imran.tvos.data.model.TvApp
 import com.imran.tvos.data.repository.BootExperienceInspector
 import com.imran.tvos.data.repository.DigitalAssistantHelper
+import com.imran.tvos.data.repository.VideoPlaybackOptimizer
 import com.imran.tvos.ui.components.AppLogoIcon
 import com.imran.tvos.ui.components.TvFocusCard
 import com.imran.tvos.ui.theme.LocalImranPalette
@@ -58,6 +59,8 @@ fun SettingsScreen(
     onToggleSystemBar: (Boolean) -> Unit,
     onToggleBoot: (Boolean) -> Unit,
     onToggleForceBootLaunch: (Boolean) -> Unit,
+    onToggleVideo4kBoost: (Boolean) -> Unit,
+    onTogglePreferExternalPlayer: (Boolean) -> Unit,
     onToggleAiVoice: (Boolean) -> Unit,
     onToggleAutoLaunchCustomAi: (Boolean) -> Unit,
     onToggleUseSystemAssistant: (Boolean) -> Unit,
@@ -71,6 +74,7 @@ fun SettingsScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     var bootStatus by remember(context) { mutableStateOf(BootExperienceInspector.inspect(context)) }
     var assistantStatus by remember(context) { mutableStateOf(DigitalAssistantHelper.inspect(context)) }
+    var codecStatus by remember(context) { mutableStateOf(VideoPlaybackOptimizer.inspect(context)) }
     var showAiAppPicker by remember { mutableStateOf(false) }
 
     DisposableEffect(lifecycleOwner, context) {
@@ -78,6 +82,7 @@ fun SettingsScreen(
             if (event == Lifecycle.Event.ON_RESUME) {
                 bootStatus = BootExperienceInspector.inspect(context)
                 assistantStatus = DigitalAssistantHelper.inspect(context)
+                codecStatus = VideoPlaybackOptimizer.inspect(context)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -295,6 +300,44 @@ fun SettingsScreen(
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(22.dp))
+        Text("Video 4K / HD Lancar (Semua Aplikasi)", color = palette.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = codecStatus.summary,
+            color = palette.textSecondary,
+            fontSize = 13.sp
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            ToggleOption(
+                label = "Mod Lancar 4K / HD (Semua Apl)",
+                enabled = settings.video4kBoostEnabled
+            ) { onToggleVideo4kBoost(!settings.video4kBoostEnabled) }
+            ToggleOption(
+                label = "Buka Guna Pemain Luar (VLC/MX)",
+                enabled = settings.preferExternalVideoPlayer
+            ) { onTogglePreferExternalPlayer(!settings.preferExternalVideoPlayer) }
+            TvFocusCard(
+                onClick = { VideoPlaybackOptimizer.openDisplaySettings(context) },
+                playSound = settings.navigationSoundsEnabled,
+                cornerRadius = 12.dp
+            ) {
+                Text(
+                    text = "Tetapan Paparan HDMI / 4K",
+                    color = palette.accent,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp)
                 )
             }
         }

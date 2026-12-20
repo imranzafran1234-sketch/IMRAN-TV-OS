@@ -115,6 +115,8 @@ export interface ImranSettings {
   autoLaunchCustomAi?: boolean;
   useSystemDigitalAssistant?: boolean;
   forceBootLaunch?: boolean;
+  video4kBoostEnabled?: boolean;
+  preferExternalVideoPlayer?: boolean;
 }
 
 export interface ChatEntry {

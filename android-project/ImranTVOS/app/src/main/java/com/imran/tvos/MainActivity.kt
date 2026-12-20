@@ -35,6 +35,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.imran.tvos.data.model.MediaCategory
+import com.imran.tvos.data.model.MediaEntry
+import com.imran.tvos.data.repository.VideoPlaybackOptimizer
 import com.imran.tvos.ui.screens.AppLibraryScreen
 import com.imran.tvos.ui.screens.BootScreen
 import com.imran.tvos.ui.screens.ControlCenterScreen
@@ -47,6 +50,7 @@ import com.imran.tvos.ui.screens.SystemScreen
 import com.imran.tvos.ui.screens.TvCategoryHubScreen
 import com.imran.tvos.ui.screens.TvScreensaverOverlay
 import com.imran.tvos.ui.screens.TvToolsScreen
+import com.imran.tvos.ui.screens.VideoPlayerScreen
 import com.imran.tvos.ui.theme.ImranTheme
 import com.imran.tvos.ui.theme.LocalImranPalette
 import com.imran.tvos.ui.utils.TvNavDirection
@@ -87,6 +91,15 @@ class MainActivity : ComponentActivity() {
             val currentRoute = currentBackStackEntry?.destination?.route
             val homeTrigger by homePressSignal
             var screensaverVisible by remember { mutableStateOf(false) }
+            var activeVideoEntry by remember { mutableStateOf<MediaEntry?>(null) }
+
+            // Optimumkan tetingkap HDMI (4K/60Hz perkakasan) berdasarkan tetapan pengguna
+            LaunchedEffect(settings.video4kBoostEnabled) {
+                VideoPlaybackOptimizer.applyWindowVideoOptimization(
+                    this@MainActivity,
+                    settings.video4kBoostEnabled
+                )
+            }
 
             // Cinematic Startup Animation hanya dimainkan sekali apabila aplikasi dilancarkan
             val startDestination = remember {
@@ -180,15 +193,13 @@ class MainActivity : ComponentActivity() {
                                 onOpenApp = { vm.launchApp(it.packageName, it.label) },
                                 onOpenLibrary = { navController.navigate("library") },
                                 onOpenAi = {
-                                    when {
-                                        settings.useSystemDigitalAssistant -> vm.launchDigitalAssistant()
-                                        settings.autoLaunchCustomAi && settings.customAiPackageName.isNotBlank() -> {
-                                            vm.launchApp(
-                                                settings.customAiPackageName,
-                                                settings.customAiAppLabel.ifBlank { "IMRAN AI" }
-                                            )
-                                        }
-                                        else -> navController.navigate("ai")
+                                    if (settings.autoLaunchCustomAi && settings.customAiPackageName.isNotBlank()) {
+                                        vm.launchApp(
+                                            settings.customAiPackageName,
+                                            settings.customAiAppLabel.ifBlank { "IMRAN AI" }
+                                        )
+                                    } else {
+                                        navController.navigate("ai")
                                     }
                                 },
                                 onOpenSettings = { navController.navigate("settings") },
@@ -244,7 +255,15 @@ class MainActivity : ComponentActivity() {
                                 isLoading = mediaLoading,
                                 settings = settings,
                                 onScanMedia = vm::scanLocalMedia,
-                                onOpenMedia = vm::openMedia,
+                                onOpenMedia = { entry ->
+                                    if (entry.category == MediaCategory.VIDEO && !settings.preferExternalVideoPlayer) {
+                                        activeVideoEntry = entry
+                                    } else if (entry.category == MediaCategory.VIDEO) {
+                                        vm.openMediaWithChooser(entry)
+                                    } else {
+                                        vm.openMedia(entry)
+                                    }
+                                },
                                 onOpenLibrary = { navController.navigate("library") },
                                 onBack = { navController.popBackStack() }
                             )
@@ -303,6 +322,7 @@ class MainActivity : ComponentActivity() {
                                 onOpenDigitalAssistantSettings = vm::openDigitalAssistantSettings,
                                 onLaunchDigitalAssistant = vm::launchDigitalAssistant,
                                 onSend = { vm.sendAiMessage(it) },
+                                onSendToExternal = { vm.sendMessageToExternalAi(it) },
                                 onClear = { vm.clearChatHistory() },
                                 onBack = { navController.popBackStack() }
                             )
@@ -318,6 +338,8 @@ class MainActivity : ComponentActivity() {
                                 onToggleSystemBar = vm::setShowSystemInfoBar,
                                 onToggleBoot = vm::setShowBootAnimation,
                                 onToggleForceBootLaunch = vm::setForceBootLaunch,
+                                onToggleVideo4kBoost = vm::setVideo4kBoostEnabled,
+                                onTogglePreferExternalPlayer = vm::setPreferExternalVideoPlayer,
                                 onToggleAiVoice = vm::setAiVoiceEnabled,
                                 onToggleAutoLaunchCustomAi = vm::setAutoLaunchCustomAi,
                                 onToggleUseSystemAssistant = vm::setUseSystemDigitalAssistant,
@@ -327,6 +349,18 @@ class MainActivity : ComponentActivity() {
                                 onBack = { navController.popBackStack() }
                             )
                         }
+                    }
+
+                    activeVideoEntry?.let { video ->
+                        VideoPlayerScreen(
+                            entry = video,
+                            settings = settings,
+                            onOpenExternal = {
+                                activeVideoEntry = null
+                                vm.openMediaWithChooser(it)
+                            },
+                            onBack = { activeVideoEntry = null }
+                        )
                     }
 
                     if (screensaverVisible) {
@@ -376,6 +410,19 @@ class MainActivity : ComponentActivity() {
             }
         }
         return super.dispatchKeyEvent(event)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Bebaskan memori pelancar apabila aplikasi penstriman/video lain berada di hadapan
+        VideoPlaybackOptimizer.yieldLauncherResources()
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= TRIM_MEMORY_UI_HIDDEN) {
+            VideoPlaybackOptimizer.yieldLauncherResources()
+        }
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

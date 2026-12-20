@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ArrowLeft, Info, Play, RotateCcw, X } from "lucide-react";
 import { TANIX_TX6_SPECS, THEME_OPTIONS } from "../data/tvApps";
 import type { AnimationLevel, CardScale, ImranSettings, TvAppItem } from "../types/tvos";
@@ -27,6 +27,24 @@ const SCALE_OPTIONS: Array<{ id: CardScale; label: string }> = [
 
 export function SettingsView({ settings, apps, onChange, onReset, onReplayBoot, onBack }: SettingsViewProps) {
   const [showAiPicker, setShowAiPicker] = useState(false);
+
+  const codecSummary = useMemo(() => {
+    if (typeof document === "undefined") return "Menyemak penyahkod video peranti...";
+    const v = document.createElement("video");
+    const checks: Array<[string, string]> = [
+      ["H.264", 'video/mp4; codecs="avc1.640028"'],
+      ["HEVC/H.265", 'video/mp4; codecs="hvc1.1.6.L153.B0"'],
+      ["VP9", 'video/webm; codecs="vp9"'],
+      ["AV1", 'video/mp4; codecs="av01.0.12M.08"'],
+    ];
+    const supported = checks.filter(([, mime]) => v.canPlayType(mime) !== "").map(([name]) => name);
+    const screenInfo =
+      typeof window !== "undefined" ? `${window.screen.width}×${window.screen.height}` : "-";
+    return supported.length > 0
+      ? `Codec disokong: ${supported.join(", ")} · Skrin: ${screenInfo}`
+      : `Penyahkod standard · Skrin: ${screenInfo}`;
+  }, []);
+
   return (
     <div className="screen-enter w-full px-5 md:px-8 lg:px-10 2xl:px-14 pb-16 pt-2 space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -223,9 +241,9 @@ export function SettingsView({ settings, apps, onChange, onReset, onReplayBoot, 
               </h2>
               <p className="text-sm text-slate-400 leading-relaxed">
                 {settings.useSystemDigitalAssistant
-                  ? "Mod aktif: Menggunakan Apl Pembantu Digital daripada Tetapan Android TV."
+                  ? "Mod aktif: Bersambung dengan Apl Pembantu Digital Android TV (chat tetap kekal dalam IMRAN AI)."
                   : settings.customAiAppId
-                    ? `Aplikasi dipilih: ${settings.customAiAppLabel || settings.customAiAppId}.`
+                    ? `Aplikasi dipilih: ${settings.customAiAppLabel || settings.customAiAppId} (chat tetap kekal dalam IMRAN AI).`
                     : "Tiada aplikasi AI khusus dipilih. Buka menu IMRAN AI untuk memilih aplikasi atau gunakan Apl Pembantu Digital sistem."}
               </p>
             </div>
@@ -241,7 +259,7 @@ export function SettingsView({ settings, apps, onChange, onReset, onReplayBoot, 
 
             <SettingToggleRow
               title="Guna Pembantu Digital Android TV"
-              desc="Lancarkan aplikasi yang dipilih dalam Tetapan Android TV → Apl Pembantu Digital (ACTION_ASSIST)."
+              desc="Kekalkan sambungan ke Apl Pembantu Digital sistem sambil bersembang terus di dalam IMRAN AI."
               enabled={Boolean(settings.useSystemDigitalAssistant)}
               onToggle={() => onChange({ useSystemDigitalAssistant: !settings.useSystemDigitalAssistant })}
             />
@@ -271,8 +289,33 @@ export function SettingsView({ settings, apps, onChange, onReset, onReplayBoot, 
             )}
 
             <p className="text-xs text-slate-500 leading-relaxed">
-              Tiada alamat pelayan lokal diperlukan — mesej terus dihantar ke aplikasi AI pilihan anda atau Apl Pembantu Digital Android TV.
+              Ruang chat IMRAN AI tetap kekal di dalam aplikasi walaupun bersambung dengan Apl Pembantu Digital Android TV atau aplikasi AI pilihan.
             </p>
+          </div>
+
+          <div className="rounded-2xl bg-[#0C1017] border border-white/[0.08] p-6 space-y-4">
+            <div>
+              <h2 className="text-lg font-semibold text-white mb-2" style={{ fontFamily: "var(--font-display)" }}>
+                Video 4K / HD Lancar (Semua Aplikasi)
+              </h2>
+              <p className="text-sm text-slate-400 leading-relaxed">
+                {codecSummary}
+              </p>
+            </div>
+
+            <SettingToggleRow
+              title="Mod Lancar 4K / HD (Semua Aplikasi)"
+              desc="Aktifkan pemecutan perkakasan HDMI tertinggi, pemain SurfaceView HWC, dan bebaskan memori launcher apabila aplikasi video dibuka."
+              enabled={settings.video4kBoostEnabled !== false}
+              onToggle={() => onChange({ video4kBoostEnabled: !(settings.video4kBoostEnabled !== false) })}
+            />
+
+            <SettingToggleRow
+              title="Utamakan Pemain Luar (VLC / MX / Kodi)"
+              desc="Buka fail video menggunakan pemilih pemain video luar secara lalai."
+              enabled={Boolean(settings.preferExternalVideoPlayer)}
+              onToggle={() => onChange({ preferExternalVideoPlayer: !settings.preferExternalVideoPlayer })}
+            />
           </div>
         </aside>
       </div>

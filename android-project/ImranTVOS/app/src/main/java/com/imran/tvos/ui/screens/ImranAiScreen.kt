@@ -65,6 +65,7 @@ fun ImranAiScreen(
     onOpenDigitalAssistantSettings: () -> Unit,
     onLaunchDigitalAssistant: () -> Unit,
     onSend: (String) -> Unit,
+    onSendToExternal: (String) -> Unit,
     onClear: () -> Unit,
     onBack: () -> Unit
 ) {
@@ -127,7 +128,7 @@ fun ImranAiScreen(
                 Column {
                     Text("IMRAN AI", color = palette.textPrimary, fontSize = 26.sp, fontWeight = FontWeight.Bold)
                     Text(
-                        text = "Terus bersambung ke aplikasi AI pilihan / Apl Pembantu Digital Android TV (tiada alamat pelayan diperlukan)",
+                        text = "Chat kekal dalam IMRAN SMART TV walaupun disambung ke Apl Pembantu Digital Android TV / aplikasi AI pilihan",
                         color = palette.textSecondary,
                         fontSize = 13.sp
                     )
@@ -286,9 +287,9 @@ fun ImranAiScreen(
                     )
                     Text(
                         text = if (assistantStatus.hasAssistant) {
-                            "Dikesan daripada Tetapan Android · ${assistantStatus.packageName}"
+                            "Bersambung: ${assistantStatus.packageName} · Chat kekal di sini (butang Hantar ke Apl untuk buka luar)"
                         } else {
-                            "Tetapkan aplikasi AI anda sebagai Apl Pembantu Digital dalam Tetapan Android TV"
+                            "Tetapkan Apl Pembantu Digital dalam Tetapan Android TV — ruang chat ini tetap kekal di dalam aplikasi"
                         },
                         color = palette.textSecondary,
                         fontSize = 12.sp,
@@ -416,6 +417,25 @@ fun ImranAiScreen(
                         cornerRadius = 12.dp
                     ) {
                         Text("Suara", color = palette.textPrimary, modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp))
+                    }
+                }
+                if (hasCustomAi || settings.useSystemDigitalAssistant) {
+                    TvFocusCard(
+                        onClick = {
+                            val toForward = draft.trim().ifBlank {
+                                messages.lastOrNull { it.isUser }?.text.orEmpty()
+                            }
+                            onSendToExternal(toForward)
+                        },
+                        playSound = settings.navigationSoundsEnabled,
+                        cornerRadius = 12.dp
+                    ) {
+                        Text(
+                            text = "Hantar ke Apl",
+                            color = palette.textPrimary,
+                            fontSize = 13.sp,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
+                        )
                     }
                 }
                 TvFocusCard(

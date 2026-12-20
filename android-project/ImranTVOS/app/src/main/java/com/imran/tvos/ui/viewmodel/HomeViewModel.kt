@@ -83,7 +83,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         listOf(
             ChatMessage(
                 isUser = false,
-                text = "Selamat datang ke IMRAN AI. Taip atau sebut soalan anda — ia akan terus disambung ke aplikasi AI pilihan anda atau Apl Pembantu Digital Android TV tanpa perlu alamat pelayan lokal."
+                text = "Selamat datang ke IMRAN AI. Anda boleh bersembang terus di sini tanpa keluar ke aplikasi lain — sambungan Apl Pembantu Digital Android TV / aplikasi AI pilihan kekal sedia melalui butang Buka Pembantu atau Hantar ke Apl."
             )
         )
     )
@@ -113,6 +113,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun launchApp(packageName: String, label: String) {
+        if (settings.value.video4kBoostEnabled) {
+            com.imran.tvos.data.repository.VideoPlaybackOptimizer.yieldLauncherResources()
+        }
         appsRepo.launchApp(packageName)
             .onSuccess {
                 viewModelScope.launch { settingsRepo.recordRecentPackage(packageName) }
@@ -139,9 +142,22 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun openMedia(entry: MediaEntry) {
+        if (settings.value.video4kBoostEnabled) {
+            com.imran.tvos.data.repository.VideoPlaybackOptimizer.yieldLauncherResources()
+        }
         mediaRepo.openMedia(entry)
             .onFailure {
                 _statusBanner.value = "Tiada pemain Android sesuai untuk ${entry.title}."
+            }
+    }
+
+    fun openMediaWithChooser(entry: MediaEntry) {
+        if (settings.value.video4kBoostEnabled) {
+            com.imran.tvos.data.repository.VideoPlaybackOptimizer.yieldLauncherResources()
+        }
+        mediaRepo.openMediaWithChooser(entry)
+            .onFailure {
+                _statusBanner.value = "Tiada pemain video luar ditemui untuk ${entry.title}."
             }
     }
 
@@ -165,67 +181,123 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         val currentSettings = settings.value
 
         viewModelScope.launch {
-            // 1. Jika pengguna memilih aplikasi AI sendiri, hantar mesej terus ke aplikasi itu
-            if (currentSettings.customAiPackageName.isNotBlank()) {
-                val label = currentSettings.customAiAppLabel.ifBlank { currentSettings.customAiPackageName }
-                val sent = com.imran.tvos.data.repository.DigitalAssistantHelper.sendMessageToApp(
-                    app,
-                    currentSettings.customAiPackageName,
-                    clean
-                )
-                if (sent) {
-                    _chatMessages.value = _chatMessages.value + ChatMessage(
-                        isUser = false,
-                        text = "Mesej dihantar terus ke aplikasi AI pilihan anda: $label (juga disalin ke papan keratan)."
-                    )
-                } else {
-                    _aiError.value = "Tidak dapat membuka aplikasi AI '$label'. Sila semak dalam Tetapan."
-                }
-                _aiLoading.value = false
-                return@launch
-            }
-
-            // 2. Secara lalai (atau jika mod Pembantu Digital aktif), terus sambung ke Apl Pembantu Digital Android TV
             val hasProxyServer = (aiProvider as? ProxyBackendAiProvider)?.hasConfiguredServer() == true
-            if (currentSettings.useSystemDigitalAssistant || !hasProxyServer) {
-                com.imran.tvos.data.repository.DigitalAssistantHelper.sendMessageToAssistant(app, clean)
-                    .onSuccess { targetLabel ->
+            if (hasProxyServer) {
+                val history = _chatMessages.value.map { msg ->
+                    (if (msg.isUser) "user" else "assistant") to msg.text
+                }
+                aiProvider.sendMessage(clean, history)
+                    .onSuccess { reply ->
+                        _chatMessages.value = _chatMessages.value + ChatMessage(isUser = false, text = reply)
+                    }
+                    .onFailure {
                         _chatMessages.value = _chatMessages.value + ChatMessage(
                             isUser = false,
-                            text = "Disambung terus ke $targetLabel — mesej anda telah dihantar (dan disalin ke papan keratan)."
+                            text = buildLocalAssistantReply(clean, currentSettings, app)
                         )
                     }
-                    .onFailure { err ->
-                        _chatMessages.value = _chatMessages.value + ChatMessage(
-                            isUser = false,
-                            text = err.message ?: "Sila tetapkan Apl Pembantu Digital dalam Tetapan Android TV."
-                        )
-                    }
-                _aiLoading.value = false
-                return@launch
+            } else {
+                // Kekalkan perbualan terus di dalam skrin IMRAN AI (tidak keluar ke aplikasi luar)
+                _chatMessages.value = _chatMessages.value + ChatMessage(
+                    isUser = false,
+                    text = buildLocalAssistantReply(clean, currentSettings, app)
+                )
+            }
+            _aiLoading.value = false
+        }
+    }
+
+    /**
+     * Pilihan manual apabila pengguna sendiri menekan butang "Hantar ke Apl".
+     * Tidak pernah dipanggil secara automatik oleh butang "Hantar" biasa.
+     */
+    fun sendMessageToExternalAi(text: String) {
+        val clean = text.trim()
+        if (clean.isBlank()) {
+            _statusBanner.value = "Taip mesej dahulu sebelum menghantar ke aplikasi luar."
+            return
+        }
+
+        val app = getApplication<Application>()
+        val currentSettings = settings.value
+
+        if (currentSettings.customAiPackageName.isNotBlank()) {
+            val label = currentSettings.customAiAppLabel.ifBlank { currentSettings.customAiPackageName }
+            val sent = com.imran.tvos.data.repository.DigitalAssistantHelper.sendMessageToApp(
+                app,
+                currentSettings.customAiPackageName,
+                clean
+            )
+            if (sent) {
+                _chatMessages.value = _chatMessages.value + ChatMessage(
+                    isUser = false,
+                    text = "Mesej turut dihantar ke aplikasi AI pilihan anda: $label (dan disalin ke papan keratan)."
+                )
+            } else {
+                _statusBanner.value = "Tidak dapat membuka aplikasi AI '$label'."
+            }
+            return
+        }
+
+        com.imran.tvos.data.repository.DigitalAssistantHelper.sendMessageToAssistant(app, clean)
+            .onSuccess { targetLabel ->
+                _chatMessages.value = _chatMessages.value + ChatMessage(
+                    isUser = false,
+                    text = "Mesej turut dihantar ke $targetLabel (dan disalin ke papan keratan)."
+                )
+            }
+            .onFailure { err ->
+                _statusBanner.value = err.message ?: "Tiada Apl Pembantu Digital ditetapkan dalam Tetapan Android TV."
+            }
+    }
+
+    private fun buildLocalAssistantReply(
+        query: String,
+        currentSettings: AppSettings,
+        app: Application
+    ): String {
+        val lower = query.lowercase()
+        val assistantInfo = com.imran.tvos.data.repository.DigitalAssistantHelper.inspect(app)
+        val connectedLabel = when {
+            currentSettings.customAiPackageName.isNotBlank() ->
+                currentSettings.customAiAppLabel.ifBlank { currentSettings.customAiPackageName }
+            assistantInfo.hasAssistant -> assistantInfo.label
+            else -> "Apl Pembantu Digital Android TV"
+        }
+
+        return when {
+            listOf("hai", "hello", "hi", "assalam", "salam", "apa khabar").any { it in lower } ->
+                "Waalaikumussalam / Hai! Saya IMRAN AI dan sedia berbual terus di sini. Sambungan sistem anda ($connectedLabel) kekal aktif di bahagian atas sekiranya anda mahu membuka atau menghantar mesej ke aplikasi tersebut."
+
+            listOf("youtube", "netflix", "file", "fail", "browser", "pelayar", "muzik", "music", "galeri", "gallery", "aplikasi", "app").any { it in lower } ->
+                "Untuk membuka aplikasi atau utiliti pada Tanix TX6, tekan tab Apps atau Utiliti di skrin utama (Pelayar Web, File Manager, Screen Mirroring, Cast, Galeri, Pemain Muzik, Rakaman Skrin, Penjimat Skrin & Pengurusan Storan). Saya kekal di sini jika anda perlukan bantuan lanjut."
+
+            listOf("hdmi", "input", "tv", "siaran", "live").any { it in lower } ->
+                "Anda boleh bertukar ke tab Live TV atau Input / HDMI dari bar kategori di skrin utama IMRAN SMART TV untuk melihat pilihan saluran dan sumber input peranti."
+
+            listOf("wifi", "wi-fi", "internet", "offline", "rangkaian").any { it in lower } ->
+                "IMRAN SMART TV berfungsi sepenuhnya secara offline mahupun online. Untuk mengurus Wi-Fi atau rangkaian Ethernet pada Tanix TX6, buka Tetapan Android TV atau semak bar status rangkaian di bahagian atas skrin utama."
+
+            listOf("storan", "storage", "memori", "ram", "laju", "lambat", "lag", "panas").any { it in lower } ->
+                "Anda boleh semak penggunaan RAM, storan dan status peranti Tanix TX6 di menu Sistem atau Utiliti → Pengurusan Storan. Tutup aplikasi latar belakang yang tidak digunakan untuk memastikan kotak TV kekal lancar."
+
+            listOf("mirror", "cast", "skrin", "telefon", "rakam").any { it in lower } ->
+                "Untuk Screen Mirroring, Cast telefon ke TV atau Rakaman Skrin, buka menu Utiliti dari skrin utama dan pastikan telefon serta Tanix TX6 berada pada rangkaian Wi-Fi yang sama."
+
+            listOf("pembantu", "assistant", "suara", "gemini", "tetapan").any { it in lower } ->
+                "Status sambungan semasa anda: $connectedLabel. Perbualan di sini sentiasa kekal dalam IMRAN AI dan tidak melompat keluar ke aplikasi luar. Jika anda mahu meneruskan soalan ini dalam $connectedLabel, tekan butang 'Hantar ke Apl' atau 'Buka Pembantu' di atas."
+
+            listOf("boot", "home", "launcher", "hidup", "restart", "auto").any { it in lower } ->
+                "IMRAN SMART TV sudah dikonfigurasi sebagai Default Home Launcher dengan pilihan paksa masuk semasa boot (online & offline). Anda boleh mengurus tetapan ini dalam menu Tetapan → Default Home Launcher."
+
+            listOf("masa", "jam", "tarikh", "hari").any { it in lower } -> {
+                val now = java.text.SimpleDateFormat("HH:mm, EEEE dd MMMM yyyy", java.util.Locale("ms", "MY"))
+                    .format(java.util.Date())
+                "Waktu semasa pada peranti Tanix TX6 anda ialah $now."
             }
 
-            // 3. Sandaran proksi jika alamat pelayan benar-benar dikonfigurasi
-            val history = _chatMessages.value.map { msg ->
-                (if (msg.isUser) "user" else "assistant") to msg.text
-            }
-            aiProvider.sendMessage(clean, history)
-                .onSuccess { reply ->
-                    _chatMessages.value = _chatMessages.value + ChatMessage(isUser = false, text = reply)
-                }
-                .onFailure {
-                    com.imran.tvos.data.repository.DigitalAssistantHelper.sendMessageToAssistant(app, clean)
-                        .onSuccess { targetLabel ->
-                            _chatMessages.value = _chatMessages.value + ChatMessage(
-                                isUser = false,
-                                text = "Disambung terus ke $targetLabel."
-                            )
-                        }
-                        .onFailure { err ->
-                            _aiError.value = err.message ?: "Gagal menghubungi Apl Pembantu Digital."
-                        }
-                }
-            _aiLoading.value = false
+            else ->
+                "Saya menerima soalan anda: \"$query\". Perbualan ini kekal di dalam skrin IMRAN AI (disambung dengan $connectedLabel). Anda boleh terus bertanya tentang aplikasi TV, HDMI, Wi-Fi/offline, storan, Screen Mirroring atau tetapan launcher — atau tekan butang 'Hantar ke Apl' di bawah jika ingin menghantar soalan ini terus ke $connectedLabel."
         }
     }
 
@@ -233,7 +305,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         _chatMessages.value = listOf(
             ChatMessage(
                 isUser = false,
-                text = "Sejarah perbualan telah dikosongkan. Apa yang boleh saya bantu hari ini?"
+                text = "Sejarah perbualan telah dikosongkan. Anda boleh terus bersembang di sini tanpa keluar ke aplikasi luar."
             )
         )
         _aiError.value = null
@@ -297,6 +369,28 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 "Paksa masuk semasa TV dihidupkan (offline/online) diaktifkan."
             } else {
                 "Paksa masuk semasa boot dinyahaktifkan."
+            }
+        }
+    }
+
+    fun setVideo4kBoostEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepo.setVideo4kBoostEnabled(enabled)
+            _statusBanner.value = if (enabled) {
+                "Mod Lancar Video 4K / HD (semua aplikasi) diaktifkan."
+            } else {
+                "Mod Lancar Video 4K / HD dinyahaktifkan."
+            }
+        }
+    }
+
+    fun setPreferExternalVideoPlayer(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepo.setPreferExternalVideoPlayer(enabled)
+            _statusBanner.value = if (enabled) {
+                "Video akan dibuka melalui pemilih pemain luar (VLC/MX/Kodi)."
+            } else {
+                "Video akan dimainkan menggunakan pemain perkakasan 4K/HD dalam aplikasi."
             }
         }
     }

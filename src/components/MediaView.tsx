@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState } from "react";
-import { Film, FolderOpen, Image as ImageIcon, Music, Play, Search, Upload, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Film, FolderOpen, Image as ImageIcon, Maximize2, Music, Play, Search, Upload, X } from "lucide-react";
 import { MEDIA_ASSETS } from "../data/tvApps";
 import type { MediaCategory, MediaLibraryItem } from "../types/tvos";
 import { ImranPageHeader } from "./ImranPageHeader";
@@ -21,7 +21,45 @@ export function MediaView({ onBack, onOpenLibrary }: MediaViewProps) {
   const [query, setQuery] = useState("");
   const [localItems, setLocalItems] = useState<MediaLibraryItem[]>([]);
   const [selected, setSelected] = useState<MediaLibraryItem | null>(null);
+  const [videoMeta, setVideoMeta] = useState<{ width: number; height: number } | null>(null);
+  const [playbackRate, setPlaybackRate] = useState(1);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  const resolutionBadge = (w: number, h: number) => {
+    const longSide = Math.max(w, h);
+    if (longSide >= 3800) return "4K UHD";
+    if (longSide >= 2500) return "2K QHD";
+    if (longSide >= 1900) return "Full HD";
+    if (longSide >= 1200) return "HD";
+    return "SD";
+  };
+
+  useEffect(() => {
+    setVideoMeta(null);
+    setPlaybackRate(1);
+  }, [selected?.id]);
+
+  useEffect(() => {
+    if (!selected || selected.category !== "video") return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const v = videoRef.current;
+      if (!v) return;
+      if (e.key === "ArrowRight") {
+        v.currentTime = Math.min(v.duration || Infinity, v.currentTime + 10);
+      } else if (e.key === "ArrowLeft") {
+        v.currentTime = Math.max(0, v.currentTime - 10);
+      } else if (e.key.toLowerCase() === "f") {
+        if (document.fullscreenElement) {
+          void document.exitFullscreen();
+        } else {
+          void v.requestFullscreen?.();
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selected]);
 
   const handleLoadLocalFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
@@ -222,21 +260,86 @@ export function MediaView({ onBack, onOpenLibrary }: MediaViewProps) {
           >
             <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">
               <div className="min-w-0">
-                <div className="text-sm font-bold text-white truncate">{selected.title}</div>
-                <div className="text-[11px] text-slate-400">{selected.durationOrSize} · {selected.resolutionOrFormat}</div>
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="text-sm font-bold text-white truncate">{selected.title}</div>
+                  {selected.category === "video" && videoMeta && (
+                    <span
+                      className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-white/10 shrink-0"
+                      style={{ color: "var(--tv-accent)" }}
+                    >
+                      {resolutionBadge(videoMeta.width, videoMeta.height)}
+                    </span>
+                  )}
+                </div>
+                <div className="text-[11px] text-slate-400">
+                  {selected.durationOrSize} · {selected.resolutionOrFormat}
+                  {selected.category === "video" && videoMeta
+                    ? ` · ${videoMeta.width}×${videoMeta.height}`
+                    : ""}
+                </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setSelected(null)}
-                aria-label="Tutup pemain media"
-                className="h-9 w-9 rounded-xl bg-white/10 text-white flex items-center justify-center cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                {selected.category === "video" && (
+                  <>
+                    <select
+                      aria-label="Kelajuan main balik video"
+                      value={playbackRate}
+                      onChange={(e) => {
+                        const rate = Number(e.target.value);
+                        setPlaybackRate(rate);
+                        if (videoRef.current) videoRef.current.playbackRate = rate;
+                      }}
+                      className="h-9 rounded-xl bg-white/10 px-2.5 text-xs text-white focus:outline-none cursor-pointer"
+                    >
+                      <option value={0.75} className="bg-[#0C1017]">0.75×</option>
+                      <option value={1} className="bg-[#0C1017]">1× Normal</option>
+                      <option value={1.25} className="bg-[#0C1017]">1.25×</option>
+                      <option value={1.5} className="bg-[#0C1017]">1.5×</option>
+                      <option value={2} className="bg-[#0C1017]">2×</option>
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => void videoRef.current?.requestFullscreen?.()}
+                      aria-label="Skrin penuh"
+                      className="h-9 w-9 rounded-xl bg-white/10 text-white flex items-center justify-center cursor-pointer"
+                    >
+                      <Maximize2 className="h-4 w-4" />
+                    </button>
+                  </>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setSelected(null)}
+                  aria-label="Tutup pemain media"
+                  className="h-9 w-9 rounded-xl bg-white/10 text-white flex items-center justify-center cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
             </div>
-            <div className="p-6 bg-black/50 flex items-center justify-center">
+            <div className="p-6 bg-black/50 flex flex-col items-center justify-center gap-3">
               {selected.category === "video" && selected.localUrl && (
-                <video src={selected.localUrl} controls autoPlay className="w-full max-h-[60vh] rounded-xl" />
+                <>
+                  <video
+                    ref={videoRef}
+                    src={selected.localUrl}
+                    controls
+                    autoPlay
+                    playsInline
+                    preload="auto"
+                    onLoadedMetadata={(e) => {
+                      const el = e.currentTarget;
+                      if (el.videoWidth > 0 && el.videoHeight > 0) {
+                        setVideoMeta({ width: el.videoWidth, height: el.videoHeight });
+                      }
+                      el.playbackRate = playbackRate;
+                    }}
+                    className="w-full max-h-[62vh] rounded-xl bg-black"
+                  />
+                  <div className="text-[11px] text-slate-400">
+                    Pintasan: ←/→ undur atau maju 10 saat · F skrin penuh · Sokong video 4K UHD &amp; Full HD dengan penyahkod perkakasan peranti.
+                  </div>
+                </>
               )}
               {selected.category === "muzik" && selected.localUrl && (
                 <audio src={selected.localUrl} controls autoPlay className="w-full" />

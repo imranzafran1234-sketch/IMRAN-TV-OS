@@ -37,6 +37,7 @@ import androidx.core.content.ContextCompat
 import com.imran.tvos.data.model.AppSettings
 import com.imran.tvos.data.model.MediaCategory
 import com.imran.tvos.data.model.MediaEntry
+import com.imran.tvos.data.repository.VideoPlaybackOptimizer
 import com.imran.tvos.ui.components.SmartTvHeader
 import com.imran.tvos.ui.components.TvFocusCard
 import com.imran.tvos.ui.theme.LocalImranPalette
@@ -250,6 +251,11 @@ fun MediaScreen(
                 ) {
                     items(filtered, key = { "${it.category.name}-${it.id}" }) { entry ->
                         val sizeMb = String.format("%.2f MB", entry.sizeBytes / (1024f * 1024f))
+                        val resTag = if (entry.category == MediaCategory.VIDEO && (entry.width > 0 || entry.height > 0)) {
+                            " · ${VideoPlaybackOptimizer.resolutionBadge(entry.width, entry.height)}"
+                        } else {
+                            ""
+                        }
                         TvFocusCard(
                             onClick = { onOpenMedia(entry) },
                             animationLevel = settings.animationLevel,
@@ -263,7 +269,7 @@ fun MediaScreen(
                                 verticalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(
-                                    text = "${entry.category.displayName} · ${entry.folderLabel}",
+                                    text = "${entry.category.displayName}$resTag · ${entry.folderLabel}",
                                     color = palette.accent,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.SemiBold,

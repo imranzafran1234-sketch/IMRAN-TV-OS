@@ -73,6 +73,8 @@ export const DEFAULT_SETTINGS: ImranSettings = {
   autoLaunchCustomAi: false,
   useSystemDigitalAssistant: true,
   forceBootLaunch: true,
+  video4kBoostEnabled: true,
+  preferExternalVideoPlayer: false,
 };
 
 export const THEME_OPTIONS: Array<{

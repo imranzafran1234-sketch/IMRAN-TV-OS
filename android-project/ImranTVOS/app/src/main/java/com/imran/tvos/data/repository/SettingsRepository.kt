@@ -44,6 +44,8 @@ class SettingsRepository(private val context: Context) {
         val AUTO_LAUNCH_CUSTOM_AI = booleanPreferencesKey("auto_launch_custom_ai")
         val USE_SYSTEM_ASSISTANT = booleanPreferencesKey("use_system_digital_assistant")
         val FORCE_BOOT_LAUNCH = booleanPreferencesKey("force_boot_launch")
+        val VIDEO_4K_BOOST = booleanPreferencesKey("video_4k_boost_enabled")
+        val PREFER_EXTERNAL_PLAYER = booleanPreferencesKey("prefer_external_video_player")
 
         // V2 Personalization & App Library 2.0 keys
         val PRIMARY_HEX = stringPreferencesKey("p_primary_hex")
@@ -119,6 +121,8 @@ class SettingsRepository(private val context: Context) {
             autoLaunchCustomAi = prefs[Keys.AUTO_LAUNCH_CUSTOM_AI] ?: false,
             useSystemDigitalAssistant = prefs[Keys.USE_SYSTEM_ASSISTANT] ?: true,
             forceBootLaunch = prefs[Keys.FORCE_BOOT_LAUNCH] ?: true,
+            video4kBoostEnabled = prefs[Keys.VIDEO_4K_BOOST] ?: true,
+            preferExternalVideoPlayer = prefs[Keys.PREFER_EXTERNAL_PLAYER] ?: false,
             personalization = p
         )
     }
@@ -202,6 +206,14 @@ class SettingsRepository(private val context: Context) {
             .putBoolean(com.imran.tvos.receiver.BootCompletedReceiver.KEY_FORCE_BOOT_LAUNCH, enabled)
             .apply()
         context.imranDataStore.edit { it[Keys.FORCE_BOOT_LAUNCH] = enabled }
+    }
+
+    suspend fun setVideo4kBoostEnabled(enabled: Boolean) {
+        context.imranDataStore.edit { it[Keys.VIDEO_4K_BOOST] = enabled }
+    }
+
+    suspend fun setPreferExternalVideoPlayer(enabled: Boolean) {
+        context.imranDataStore.edit { it[Keys.PREFER_EXTERNAL_PLAYER] = enabled }
     }
 
     suspend fun savePersonalization(theme: ImranThemePreset, p: PersonalizationSettings) {

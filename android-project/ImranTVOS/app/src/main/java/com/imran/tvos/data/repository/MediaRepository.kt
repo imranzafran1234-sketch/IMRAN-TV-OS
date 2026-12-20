@@ -65,6 +65,10 @@ class MediaRepository(private val context: Context) {
         if (includeDuration) {
             projection.add(MediaStore.Video.VideoColumns.DURATION)
         }
+        if (category == MediaCategory.VIDEO) {
+            projection.add(MediaStore.Video.VideoColumns.WIDTH)
+            projection.add(MediaStore.Video.VideoColumns.HEIGHT)
+        }
 
         val sortOrder = "${MediaStore.MediaColumns.DATE_MODIFIED} DESC"
         context.contentResolver.query(uri, projection.toTypedArray(), null, null, sortOrder)?.use { cursor ->
@@ -74,6 +78,8 @@ class MediaRepository(private val context: Context) {
             val sizeCol = cursor.getColumnIndex(MediaStore.MediaColumns.SIZE)
             val dataCol = cursor.getColumnIndex(MediaStore.MediaColumns.DATA)
             val durCol = if (includeDuration) cursor.getColumnIndex(MediaStore.Video.VideoColumns.DURATION) else -1
+            val widthCol = if (category == MediaCategory.VIDEO) cursor.getColumnIndex(MediaStore.Video.VideoColumns.WIDTH) else -1
+            val heightCol = if (category == MediaCategory.VIDEO) cursor.getColumnIndex(MediaStore.Video.VideoColumns.HEIGHT) else -1
 
             var count = 0
             while (cursor.moveToNext() && count < limit) {
@@ -82,6 +88,8 @@ class MediaRepository(private val context: Context) {
                 val mime = if (mimeCol >= 0) cursor.getString(mimeCol).orEmpty() else defaultMime(category)
                 val size = if (sizeCol >= 0) cursor.getLong(sizeCol) else 0L
                 val duration = if (durCol >= 0) cursor.getLong(durCol) else 0L
+                val width = if (widthCol >= 0) cursor.getInt(widthCol) else 0
+                val height = if (heightCol >= 0) cursor.getInt(heightCol) else 0
                 val path = if (dataCol >= 0) cursor.getString(dataCol).orEmpty() else ""
                 val folder = path.substringBeforeLast('/', "").substringAfterLast('/', "Storan Peranti")
                     .ifBlank { "Storan Peranti" }
@@ -96,7 +104,9 @@ class MediaRepository(private val context: Context) {
                         sizeBytes = size,
                         durationMs = duration,
                         contentUri = contentUri,
-                        folderLabel = folder
+                        folderLabel = folder,
+                        width = width,
+                        height = height
                     )
                 )
                 count++
@@ -112,6 +122,18 @@ class MediaRepository(private val context: Context) {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         context.startActivity(intent)
+    }
+
+    fun openMediaWithChooser(entry: MediaEntry): Result<Unit> = runCatching {
+        val baseIntent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(entry.contentUri, entry.mimeType)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        val chooser = Intent.createChooser(baseIntent, "Pilih Pemain Video 4K / HD").apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(chooser)
     }
 
     private fun defaultMime(category: MediaCategory): String = when (category) {

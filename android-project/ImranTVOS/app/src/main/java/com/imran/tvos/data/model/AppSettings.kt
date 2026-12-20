@@ -122,6 +122,8 @@ data class AppSettings(
     val autoLaunchCustomAi: Boolean = false,
     val useSystemDigitalAssistant: Boolean = true,
     val forceBootLaunch: Boolean = true,
+    val video4kBoostEnabled: Boolean = true,
+    val preferExternalVideoPlayer: Boolean = false,
     val personalization: PersonalizationSettings = PersonalizationSettings()
 )
 
@@ -133,7 +135,9 @@ data class MediaEntry(
     val sizeBytes: Long,
     val durationMs: Long,
     val contentUri: Uri,
-    val folderLabel: String
+    val folderLabel: String,
+    val width: Int = 0,
+    val height: Int = 0
 )
 
 data class SystemMetrics(
