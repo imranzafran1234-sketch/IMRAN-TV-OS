@@ -46,7 +46,8 @@ fun HomeScreen(
 
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .weight(1f)
+                .fillMaxWidth()
                 .padding(horizontal = 40.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {

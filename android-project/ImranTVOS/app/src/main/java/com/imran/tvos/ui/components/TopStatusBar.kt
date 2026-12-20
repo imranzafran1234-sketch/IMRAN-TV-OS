@@ -117,7 +117,8 @@ fun TopStatusBar(
 
 private fun checkNetworkConnected(context: Context): Boolean {
     return runCatching {
-        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            ?: return false
         val network = cm.activeNetwork ?: return false
         val caps = cm.getNetworkCapabilities(network) ?: return false
         caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)

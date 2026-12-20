@@ -20,14 +20,22 @@ android {
     defaultConfig {
         applicationId = "com.imran.tvos"
 
-        // Keserasian Android 9 dan ke atas
+        // Keserasian Android 9 (API 28) dan ke atas
         minSdk = 28
-        targetSdk = 28
+        targetSdk = 34
 
         versionCode = 2
         versionName = "1.0.1"
 
+        // Sokong CPU ARM 32-bit dan 64-bit (Tanix TX6 Allwinner H6)
+        ndk {
+            abiFilters += listOf("armeabi-v7a", "arm64-v8a")
+        }
+
         val aiBaseUrl = localProps.getProperty("IMRAN_AI_BASE_URL", "")
+            .trim()
+            .replace("\\", "\\\\")
+            .replace("\"", "\\\"")
         buildConfigField(
             "String",
             "IMRAN_AI_BASE_URL",

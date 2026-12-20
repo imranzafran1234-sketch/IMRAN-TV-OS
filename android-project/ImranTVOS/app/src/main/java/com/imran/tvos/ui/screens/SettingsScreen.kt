@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -66,7 +67,12 @@ fun SettingsScreen(
 
         Text("Pilihan Tema", color = palette.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         Spacer(modifier = Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             ImranThemePreset.entries.forEach { preset ->
                 val active = settings.themePreset == preset
                 TvFocusCard(
@@ -86,7 +92,12 @@ fun SettingsScreen(
         Spacer(modifier = Modifier.height(22.dp))
         Text("Tahap Animasi", color = palette.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         Spacer(modifier = Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             AnimationLevel.entries.forEach { level ->
                 val active = settings.animationLevel == level
                 TvFocusCard(
@@ -106,7 +117,12 @@ fun SettingsScreen(
         Spacer(modifier = Modifier.height(22.dp))
         Text("Paparan, Bunyi & IMRAN AI", color = palette.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         Spacer(modifier = Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             ToggleOption("Bunyi Navigasi", settings.navigationSoundsEnabled) { onToggleSound(!settings.navigationSoundsEnabled) }
             ToggleOption("Bar Info Sistem", settings.showSystemInfoBar) { onToggleSystemBar(!settings.showSystemInfoBar) }
             ToggleOption("Animasi IMRAN BOOT", settings.showBootAnimation) { onToggleBoot(!settings.showBootAnimation) }

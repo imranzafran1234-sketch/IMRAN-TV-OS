@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -54,7 +55,9 @@ class MainActivity : ComponentActivity() {
             val banner by vm.statusBanner.collectAsState()
 
             val navController = rememberNavController()
-            val startDestination = if (settings.showBootAnimation) "boot" else "home"
+            val startDestination = remember {
+                if (settings.showBootAnimation) "boot" else "home"
+            }
 
             ImranTheme(preset = settings.themePreset) {
                 val palette = LocalImranPalette.current
@@ -168,6 +171,13 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+        }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) {
+            enableImmersiveTvMode()
         }
     }
 
