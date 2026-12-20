@@ -16,12 +16,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.imran.tvos.data.model.AnimationLevel
 import com.imran.tvos.data.model.AppSettings
 import com.imran.tvos.data.model.DeviceSpecs
 import com.imran.tvos.data.model.ImranThemePreset
+import com.imran.tvos.data.repository.BootExperienceInspector
 import com.imran.tvos.ui.components.TvFocusCard
 import com.imran.tvos.ui.theme.LocalImranPalette
 
@@ -38,6 +40,8 @@ fun SettingsScreen(
     onBack: () -> Unit
 ) {
     val palette = LocalImranPalette.current
+    val context = LocalContext.current
+    val bootStatus = BootExperienceInspector.inspect(context)
 
     Column(
         modifier = Modifier
@@ -53,7 +57,7 @@ fun SettingsScreen(
             Column {
                 Text("IMRAN SETTINGS", color = palette.textPrimary, fontSize = 26.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    text = "Hanya mengubah tetapan dalaman aplikasi IMRAN HOME · Tidak mengubah tetapan sistem Android tanpa kebenaran.",
+                    text = "Hanya mengubah tetapan dalaman IMRAN SMART TV · Tidak mem-flash atau mengubah firmware Tanix TX6.",
                     color = palette.textSecondary,
                     fontSize = 13.sp
                 )
@@ -127,6 +131,29 @@ fun SettingsScreen(
             ToggleOption("Bar Info Sistem", settings.showSystemInfoBar) { onToggleSystemBar(!settings.showSystemInfoBar) }
             ToggleOption("Animasi IMRAN BOOT", settings.showBootAnimation) { onToggleBoot(!settings.showBootAnimation) }
             ToggleOption("Input Suara AI", settings.aiVoiceEnabled) { onToggleAiVoice(!settings.aiVoiceEnabled) }
+        }
+
+        Spacer(modifier = Modifier.height(22.dp))
+        Text("Full Boot Experience (Selamat Tanpa Bootloop)", color = palette.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = bootStatus.safeStrategySummary,
+            color = palette.textSecondary,
+            fontSize = 13.sp
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+        TvFocusCard(
+            onClick = { BootExperienceInspector.openHomeLauncherSettings(context) },
+            playSound = settings.navigationSoundsEnabled,
+            cornerRadius = 12.dp
+        ) {
+            Text(
+                text = if (bootStatus.isDefaultHomeLauncher) "Home Launcher Utama: IMRAN SMART TV (Urus)" else "Tetapkan IMRAN SMART TV sebagai Home Launcher",
+                color = palette.accent,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)
+            )
         }
 
         Spacer(modifier = Modifier.height(28.dp))

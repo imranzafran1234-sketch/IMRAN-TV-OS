@@ -721,7 +721,7 @@ export function PersonalizationView({
               {activeStudio === "startup" && (
                 <div className="space-y-4">
                   <h2 className="text-xl font-bold text-white" style={{ fontFamily: "var(--font-display)" }}>
-                    Startup Appearance
+                    Startup Appearance & Full Boot Experience
                   </h2>
                   <ToggleRow
                     label="Animasi Pembukaan Sinematik IMRAN SMART TV"
@@ -729,15 +729,47 @@ export function PersonalizationView({
                     checked={draft.startupCinematic}
                     onToggle={() => setDraft((p) => ({ ...p, startupCinematic: !p.startupCinematic }))}
                   />
-                  <button
-                    type="button"
-                    onClick={onReplayBoot}
-                    className="px-4 py-2.5 rounded-xl bg-white/10 text-xs font-medium text-white cursor-pointer"
-                  >
-                    Mainkan Semula Animasi Pembukaan
-                  </button>
-                  <p className="text-xs text-slate-400">
-                    Nota: Tidak menggantikan boot animation asal sistem Android 9 atau firmware Tanix TX6.
+
+                  <div className="rounded-2xl bg-black/45 border border-white/10 p-4 space-y-3">
+                    <div className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--tv-accent)" }}>
+                      Urutan Full Boot Experience — Tanix TX6 (Android 9)
+                    </div>
+                    <ol className="space-y-2 text-xs text-slate-300">
+                      <li className="flex items-start justify-between gap-3">
+                        <span>1. Tekan butang kuasa Tanix TX6 → Boot Logo</span>
+                        <span className="text-slate-400 shrink-0">Logo asal (dilindungi firmware)</span>
+                      </li>
+                      <li className="flex items-start justify-between gap-3">
+                        <span>2. Android Boot Animation sistem</span>
+                        <span className="text-slate-400 shrink-0">Dikekalkan selamat (tiada auto-flash)</span>
+                      </li>
+                      <li className="flex items-start justify-between gap-3">
+                        <span>3. Android 9 selesai boot → Lancar automatik</span>
+                        <span className="font-medium shrink-0" style={{ color: "var(--tv-accent)" }}>Home Launcher (CATEGORY_HOME)</span>
+                      </li>
+                      <li className="flex items-start justify-between gap-3">
+                        <span>4. Cinematic Startup Animation</span>
+                        <span className="text-white shrink-0">IMRAN SMART TV</span>
+                      </li>
+                      <li className="flex items-start justify-between gap-3">
+                        <span>5. Paparan utama ruang tamu</span>
+                        <span className="text-white shrink-0">Home Screen IMRAN SMART TV</span>
+                      </li>
+                    </ol>
+                  </div>
+
+                  <div className="flex flex-wrap gap-3">
+                    <button
+                      type="button"
+                      onClick={onReplayBoot}
+                      className="tv-card px-4 py-2.5 rounded-xl bg-white/10 text-xs font-medium text-white cursor-pointer"
+                    >
+                      Mainkan Semula Animasi Pembukaan
+                    </button>
+                  </div>
+
+                  <p className="text-xs text-slate-400 leading-relaxed">
+                    Pemeriksaan keselamatan: Aplikasi Android biasa tidak boleh menggantikan boot logo bootloader Allwinner H6 atau boot animation `/system/media/bootanimation.zip` tanpa pengubahsuaian firmware. IMRAN SMART TV tidak pernah mem-flash firmware secara automatik bagi mengelakkan risiko bootloop — apabila APK dipasang dan ditetapkan sebagai <span className="text-slate-200">Home Launcher</span> utama pada Android 9, ia dilancarkan secara automatik selepas boot.
                   </p>
                 </div>
               )}

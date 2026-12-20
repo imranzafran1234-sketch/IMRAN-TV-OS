@@ -31,7 +31,7 @@ export function SettingsView({ settings, onChange, onReset, onReplayBoot, onBack
             IMRAN Settings
           </h1>
           <p className="text-sm text-slate-400 mt-1">
-            Tetapan ini mengawal pengalaman dalaman aplikasi IMRAN HOME sahaja dan disimpan secara tempatan.
+            Tetapan ini mengawal pengalaman dalaman aplikasi IMRAN SMART TV sahaja dan disimpan secara tempatan.
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -58,7 +58,7 @@ export function SettingsView({ settings, onChange, onReset, onReplayBoot, onBack
       <div className="rounded-2xl bg-[#0C1017] border border-white/10 p-5 flex items-start gap-3.5">
         <Info className="h-5 w-5 shrink-0 mt-0.5" style={{ color: "var(--tv-accent)" }} />
         <p className="text-sm text-slate-300 leading-relaxed">
-          <span className="text-white font-semibold">Keselamatan & Batasan Android 9:</span> IMRAN HOME tidak mengubah tetapan sistem Android, partition sistem, kernel, atau bootloader tanpa kebenaran. Untuk menukar Wi-Fi sistem, resolusi HDMI, atau audio peranti Tanix TX6, sila guna menu Tetapan Android asal pada kotak TV anda.
+          <span className="text-white font-semibold">Keselamatan & Full Boot Experience (Android 9):</span> IMRAN SMART TV tidak mengubah partition sistem, bootloader, kernel, atau mem-flash firmware Tanix TX6 secara automatik bagi mengelakkan risiko bootloop. Untuk permulaan automatik selepas boot, pasang APK dan tetapkan IMRAN SMART TV sebagai <span className="text-white">Home Launcher</span> utama dalam Tetapan Android; logo asal TX6 dikekalkan dan animasi sinematik IMRAN SMART TV dimainkan sebaik pelancar dibuka.
         </p>
       </div>
 
@@ -162,8 +162,8 @@ export function SettingsView({ settings, onChange, onReset, onReplayBoot, onBack
               onToggle={() => onChange({ showSystemInfo: !settings.showSystemInfo })}
             />
             <SettingToggleRow
-              title="Animasi Permulaan IMRAN BOOT"
-              desc="Mainkan animasi dalam aplikasi apabila IMRAN HOME dibuka."
+              title="Animasi Permulaan IMRAN SMART TV"
+              desc="Mainkan animasi sinematik dalam aplikasi apabila IMRAN SMART TV dibuka."
               enabled={settings.showBootAnimation}
               onToggle={() => onChange({ showBootAnimation: !settings.showBootAnimation })}
             />

@@ -524,20 +524,105 @@ fun PersonalizationScreen(
                             }
 
                             StudioSection.STARTUP -> {
+                                val bootStatus = remember {
+                                    com.imran.tvos.data.repository.BootExperienceInspector.inspect(context)
+                                }
+                                var latestBootStatus by remember { mutableStateOf(bootStatus) }
+
                                 ToggleRow("Cinematic Startup Animation (dalam aplikasi)", draft.startupCinematic, settings) {
                                     draft = draft.copy(startupCinematic = !draft.startupCinematic)
                                 }
-                                TvFocusCard(
-                                    onClick = onReplayBoot,
-                                    animationLevel = settings.animationLevel,
-                                    playSound = settings.navigationSoundsEnabled
-                                ) {
-                                    Text("Main Semula Animasi Pembukaan", color = palette.accent, modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp))
-                                }
+
                                 Text(
-                                    text = "Nota: Android tidak membenarkan aplikasi biasa menukar boot animation firmware sistem tanpa akses root.",
+                                    text = "Urutan Full Boot Experience (Tanix TX6 · Android 9)",
+                                    color = palette.accent,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text(
+                                    text = "1. Kuasa Tanix TX6 -> Boot Logo (${if (latestBootStatus.bootLogoModifiable) "Manual sahaja" else "Asal TX6 dikekalkan"})\n" +
+                                        "2. Android Boot Animation (${if (latestBootStatus.bootAnimationModifiable) "Manual sahaja" else "Asal sistem dikekalkan"})\n" +
+                                        "3. Android selesai boot -> Lancar Home Launcher (${if (latestBootStatus.isDefaultHomeLauncher) "IMRAN SMART TV" else "Belum ditetapkan"})\n" +
+                                        "4. Cinematic Startup Animation IMRAN SMART TV\n" +
+                                        "5. Paparan Home Screen IMRAN SMART TV",
+                                    color = palette.textPrimary,
+                                    fontSize = 12.sp,
+                                    lineHeight = 19.sp
+                                )
+
+                                Text(
+                                    text = "Boot Logo Firmware: ${latestBootStatus.bootLogoStatus}",
                                     color = palette.textSecondary,
                                     fontSize = 12.sp
+                                )
+                                Text(
+                                    text = "Boot Animation Sistem: ${latestBootStatus.bootAnimationStatus}",
+                                    color = palette.textSecondary,
+                                    fontSize = 12.sp
+                                )
+                                Text(
+                                    text = "Home Launcher Semasa: ${latestBootStatus.currentHomePackage}",
+                                    color = if (latestBootStatus.isDefaultHomeLauncher) palette.accent else palette.textSecondary,
+                                    fontSize = 12.sp
+                                )
+                                Text(
+                                    text = latestBootStatus.safeStrategySummary,
+                                    color = palette.textSecondary,
+                                    fontSize = 12.sp
+                                )
+
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    TvFocusCard(
+                                        onClick = {
+                                            com.imran.tvos.data.repository.BootExperienceInspector.openHomeLauncherSettings(context)
+                                        },
+                                        animationLevel = settings.animationLevel,
+                                        playSound = settings.navigationSoundsEnabled,
+                                        cornerRadius = 12.dp
+                                    ) {
+                                        Text(
+                                            text = if (latestBootStatus.isDefaultHomeLauncher) "Urus Home Launcher" else "Tetapkan Home Launcher",
+                                            color = palette.accent,
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp)
+                                        )
+                                    }
+                                    TvFocusCard(
+                                        onClick = {
+                                            latestBootStatus = com.imran.tvos.data.repository.BootExperienceInspector.inspect(context)
+                                            statusNote = "Status firmware disemak secara baca-sahaja."
+                                        },
+                                        animationLevel = settings.animationLevel,
+                                        playSound = settings.navigationSoundsEnabled,
+                                        cornerRadius = 12.dp
+                                    ) {
+                                        Text(
+                                            text = "Semak Semula Firmware",
+                                            color = palette.textPrimary,
+                                            fontSize = 13.sp,
+                                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp)
+                                        )
+                                    }
+                                    TvFocusCard(
+                                        onClick = onReplayBoot,
+                                        animationLevel = settings.animationLevel,
+                                        playSound = settings.navigationSoundsEnabled,
+                                        cornerRadius = 12.dp
+                                    ) {
+                                        Text(
+                                            text = "Main Semula Animasi",
+                                            color = palette.textPrimary,
+                                            fontSize = 13.sp,
+                                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp)
+                                        )
+                                    }
+                                }
+
+                                Text(
+                                    text = "Keselamatan: IMRAN SMART TV tidak pernah mem-flash firmware atau mengubah boot logo/boot animation secara automatik bagi mengelakkan risiko bootloop.",
+                                    color = palette.textSecondary,
+                                    fontSize = 11.sp
                                 )
                             }
 
