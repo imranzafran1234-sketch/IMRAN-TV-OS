@@ -21,43 +21,88 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
-        with:
-          packages: "platform-tools"
-
-      - name: Install Android SDK API 34 and Build Tools 34.0.0
+      - name: Set up Android SDK API 34, Build Tools 34.0.0 & Licenses
         shell: bash
         run: |
-          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-          if [ -z "$SDK_ROOT" ]; then
-            echo "ERROR: ANDROID_HOME / ANDROID_SDK_ROOT tidak ditetapkan."
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "=== Diagnostik Persekitaran Runner ==="
+          echo "PWD: $(pwd)"
+          echo "Candidate SDK_ROOT: $SDK_ROOT"
+          echo "Existing ANDROID_HOME: ${ANDROID_HOME:-<kosong>}"
+          echo "Existing ANDROID_SDK_ROOT: ${ANDROID_SDK_ROOT:-<kosong>}"
+          df -h . || true
+
+          if [ ! -d "$SDK_ROOT" ]; then
+            echo "ERROR: Direktori Android SDK tidak wujud di $SDK_ROOT"
+            ls -la /usr/local/lib/android/ || true
             exit 1
           fi
+
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "Using Android SDK at: $SDK_ROOT"
+          export ANDROID_HOME="$SDK_ROOT"
+          export ANDROID_SDK_ROOT="$SDK_ROOT"
 
+          echo "=== Kandungan Android SDK Sedia Ada ==="
+          ls -la "$SDK_ROOT" || true
+          ls -la "$SDK_ROOT/platforms" || true
+          ls -la "$SDK_ROOT/build-tools" || true
+
+          SDKMGR=""
           if command -v sdkmanager >/dev/null 2>&1; then
             SDKMGR="$(command -v sdkmanager)"
           elif [ -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
             SDKMGR="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
           else
-            echo "ERROR: sdkmanager tidak dijumpai di PATH atau $SDK_ROOT/cmdline-tools/latest/bin"
+            FOUND="$(find "$SDK_ROOT/cmdline-tools" -maxdepth 3 -type f -name sdkmanager 2>/dev/null | head -n 1 || true)"
+            if [ -n "$FOUND" ]; then
+              SDKMGR="$FOUND"
+            fi
+          fi
+
+          if [ -z "$SDKMGR" ]; then
+            echo "ERROR: sdkmanager tidak dijumpai dalam $SDK_ROOT"
             exit 1
           fi
 
+          SDK_BIN_DIR="$(dirname "$SDKMGR")"
+          echo "$SDK_BIN_DIR" >> "$GITHUB_PATH"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          echo "Menggunakan sdkmanager: $SDKMGR"
+
+          echo "=== Menerima Lesen Android SDK ==="
+          mkdir -p "$SDK_ROOT/licenses"
           set +o pipefail
-          yes | "$SDKMGR" --sdk_root="$SDK_ROOT" --licenses > /dev/null || true
+          yes | "$SDKMGR" --sdk_root="$SDK_ROOT" --licenses || true
           set -o pipefail
 
-          "$SDKMGR" --sdk_root="$SDK_ROOT" --install "platform-tools" "platforms;android-34" "build-tools;34.0.0"
-          ls -la "$SDK_ROOT/platforms/android-34" "$SDK_ROOT/build-tools/34.0.0"
+          PACKAGES_TO_INSTALL=()
+          if [ ! -d "$SDK_ROOT/platform-tools" ]; then
+            PACKAGES_TO_INSTALL+=("platform-tools")
+          fi
+          if [ ! -d "$SDK_ROOT/platforms/android-34" ]; then
+            PACKAGES_TO_INSTALL+=("platforms;android-34")
+          fi
+          if [ ! -d "$SDK_ROOT/build-tools/34.0.0" ]; then
+            PACKAGES_TO_INSTALL+=("build-tools;34.0.0")
+          fi
+
+          if [ "${#PACKAGES_TO_INSTALL[@]}" -gt 0 ]; then
+            echo "=== Memasang pakej Android SDK yang tiada: ${PACKAGES_TO_INSTALL[*]} ==="
+            "$SDKMGR" --sdk_root="$SDK_ROOT" --verbose --install "${PACKAGES_TO_INSTALL[@]}"
+          else
+            echo "Semua pakej diperlukan (platform-tools, android-34, build-tools 34.0.0) sudah tersedia."
+          fi
+
+          echo "=== Pengesahan SDK API 34 & Build Tools 34.0.0 ==="
+          ls -ld "$SDK_ROOT/platform-tools" "$SDK_ROOT/platforms/android-34" "$SDK_ROOT/build-tools/34.0.0"
+          ls -la "$SDK_ROOT/licenses"
 
       - name: Set up Gradle 8.7
         uses: gradle/actions/setup-gradle@v4
@@ -65,20 +110,45 @@ jobs:
           gradle-version: "8.7"
           build-root-directory: android-project/ImranTVOS
 
-      - name: Verify build toolchain
+      - name: Verify Android project folder and build toolchain
         shell: bash
         working-directory: android-project/ImranTVOS
         run: |
+          set -euo pipefail
+          echo "=== Diagnostik Folder Projek & Toolchain ==="
+          echo "Working Directory: $(pwd)"
+          ls -la
+          test -f settings.gradle.kts
+          test -f build.gradle.kts
+          test -f app/build.gradle.kts
           java -version
           gradle -v
+          echo "ANDROID_HOME=${ANDROID_HOME}"
+          echo "ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT}"
 
       - name: Build Debug APK for Tanix TX6 (Android 9+, ARM 32/64-bit)
+        shell: bash
         working-directory: android-project/ImranTVOS
-        run: gradle assembleDebug --no-daemon --stacktrace
+        run: |
+          set -euo pipefail
+          gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Diagnostics on failure
+        if: failure()
+        shell: bash
+        run: |
+          echo "=== Diagnostik Kegagalan Build ==="
+          echo "ANDROID_HOME=${ANDROID_HOME:-<kosong>}"
+          echo "ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-<kosong>}"
+          ls -la android-project/ImranTVOS/ || true
+          ls -la android-project/ImranTVOS/app/build/outputs/apk/debug/ || true
+          ls -la "${ANDROID_HOME:-/usr/local/lib/android/sdk}/platforms" || true
+          ls -la "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools" || true
 
       - name: Verify and rename APK output
         shell: bash
         run: |
+          set -euo pipefail
           APK_PATH="android-project/ImranTVOS/app/build/outputs/apk/debug/app-debug.apk"
           test -f "$APK_PATH"
           mkdir -p apk-output
