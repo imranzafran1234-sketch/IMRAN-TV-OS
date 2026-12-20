@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -28,11 +29,13 @@ import com.imran.tvos.ui.screens.ControlCenterScreen
 import com.imran.tvos.ui.screens.HomeScreen
 import com.imran.tvos.ui.screens.ImranAiScreen
 import com.imran.tvos.ui.screens.MediaScreen
+import com.imran.tvos.ui.screens.PersonalizationScreen
 import com.imran.tvos.ui.screens.SettingsScreen
 import com.imran.tvos.ui.screens.SystemScreen
 import com.imran.tvos.ui.theme.ImranTheme
 import com.imran.tvos.ui.theme.LocalImranPalette
 import com.imran.tvos.ui.viewmodel.HomeViewModel
+import java.util.Calendar
 
 class MainActivity : ComponentActivity() {
 
@@ -47,19 +50,46 @@ class MainActivity : ComponentActivity() {
         setContent {
             val vm: HomeViewModel = viewModel()
             val settings by vm.settings.collectAsState()
+            val favorites by vm.favoritePackages.collectAsState()
+            val recents by vm.recentPackages.collectAsState()
+            val profiles by vm.savedProfiles.collectAsState()
             val apps by vm.installedApps.collectAsState()
             val appsLoading by vm.appsLoading.collectAsState()
+            val mediaItems by vm.mediaItems.collectAsState()
+            val mediaLoading by vm.mediaLoading.collectAsState()
+            val systemMetrics by vm.systemMetrics.collectAsState()
             val messages by vm.chatMessages.collectAsState()
             val aiLoading by vm.aiLoading.collectAsState()
             val aiError by vm.aiError.collectAsState()
             val banner by vm.statusBanner.collectAsState()
 
             val navController = rememberNavController()
+            // Cinematic Startup Animation hanya dimainkan sekali apabila aplikasi dilancarkan
             val startDestination = remember {
-                if (settings.showBootAnimation) "boot" else "home"
+                if (settings.showBootAnimation && settings.personalization.startupCinematic) "boot" else "home"
             }
 
-            ImranTheme(preset = settings.themePreset) {
+            // Auto Theme Scheduler berdasarkan waktu tempatan peranti
+            LaunchedEffect(settings.personalization.autoScheduleEnabled) {
+                val p = settings.personalization
+                if (p.autoScheduleEnabled) {
+                    val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+                    val isDay = if (p.dayStartHour < p.nightStartHour) {
+                        hour in p.dayStartHour until p.nightStartHour
+                    } else {
+                        hour >= p.dayStartHour || hour < p.nightStartHour
+                    }
+                    val target = if (isDay) p.dayTheme else p.nightTheme
+                    if (target != settings.themePreset) {
+                        vm.updateTheme(target)
+                    }
+                }
+            }
+
+            ImranTheme(
+                preset = settings.themePreset,
+                personalization = settings.personalization
+            ) {
                 val palette = LocalImranPalette.current
                 Box(
                     modifier = Modifier
@@ -89,22 +119,33 @@ class MainActivity : ComponentActivity() {
                                 onOpenSettings = { navController.navigate("settings") },
                                 onOpenMedia = { navController.navigate("media") },
                                 onOpenControl = { navController.navigate("control") },
-                                onOpenSystem = { navController.navigate("system") }
+                                onOpenPersonalization = { navController.navigate("personalization") },
+                                onOpenSystem = {
+                                    vm.refreshSystemMetrics()
+                                    navController.navigate("system")
+                                }
                             )
                         }
                         composable("library") {
                             AppLibraryScreen(
                                 apps = apps,
+                                favoritePackages = favorites,
+                                recentPackages = recents,
                                 isLoading = appsLoading,
                                 settings = settings,
                                 onOpenApp = { vm.launchApp(it.packageName, it.label) },
+                                onToggleFavorite = vm::toggleFavorite,
                                 onRefresh = { vm.refreshInstalledApps() },
                                 onBack = { navController.popBackStack() }
                             )
                         }
                         composable("media") {
                             MediaScreen(
+                                mediaItems = mediaItems,
+                                isLoading = mediaLoading,
                                 settings = settings,
+                                onScanMedia = vm::scanLocalMedia,
+                                onOpenMedia = vm::openMedia,
                                 onOpenLibrary = { navController.navigate("library") },
                                 onBack = { navController.popBackStack() }
                             )
@@ -117,15 +158,34 @@ class MainActivity : ComponentActivity() {
                                 onToggleSound = vm::setNavigationSounds,
                                 onToggleSystemBar = vm::setShowSystemInfoBar,
                                 onToggleAiVoice = vm::setAiVoiceEnabled,
+                                onOpenPersonalization = { navController.navigate("personalization") },
                                 onOpenAi = { navController.navigate("ai") },
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
+                        composable("personalization") {
+                            PersonalizationScreen(
+                                settings = settings,
+                                profiles = profiles,
+                                onApplyTheme = vm::applyPersonalization,
+                                onUpdateAnimation = vm::updateAnimationLevel,
+                                onUpdateCardScale = vm::updateCardScale,
+                                onSaveProfile = vm::saveThemeProfile,
+                                onDeleteProfile = vm::deleteThemeProfile,
+                                onResetAll = vm::resetPersonalization,
+                                onExportJson = vm::exportThemeJson,
+                                onImportJson = vm::importThemeJson,
+                                onReplayBoot = { navController.navigate("boot") },
                                 onBack = { navController.popBackStack() }
                             )
                         }
                         composable("system") {
                             SystemScreen(
                                 specs = vm.deviceSpecs,
+                                metrics = systemMetrics,
                                 installedCount = apps.size,
                                 settings = settings,
+                                onRefreshMetrics = vm::refreshSystemMetrics,
                                 onBack = { navController.popBackStack() }
                             )
                         }

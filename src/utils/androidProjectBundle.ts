@@ -4,11 +4,22 @@ const PROJECT_PREFIX = "../../android-project/ImranTVOS/";
 
 // Bundled directly at build time so viewing source and downloading ZIP NEVER
 // fails with HTML/JSON errors or proxy redirects on any host.
-const MAIN_FILES = import.meta.glob("../../android-project/ImranTVOS/**/*", {
-  query: "?raw",
-  import: "default",
-  eager: true,
-}) as Record<string, string>;
+const MAIN_FILES = import.meta.glob(
+  [
+    "../../android-project/ImranTVOS/**/*",
+    "!**/*.jpg",
+    "!**/*.jpeg",
+    "!**/*.png",
+    "!**/*.webp",
+    "!**/*.gif",
+    "!**/*.ico",
+  ],
+  {
+    query: "?raw",
+    import: "default",
+    eager: true,
+  },
+) as Record<string, string>;
 
 const DOT_WORKFLOW_FILES = import.meta.glob(
   "../../android-project/ImranTVOS/.github/workflows/*",

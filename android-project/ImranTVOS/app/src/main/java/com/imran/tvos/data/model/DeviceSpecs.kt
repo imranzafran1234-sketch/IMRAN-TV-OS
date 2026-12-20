@@ -11,5 +11,5 @@ data class DeviceSpecs(
     val ramGb: String = "4 GB",
     val storageGb: String = "55.26 GB",
     val resolution: String = "1920 × 1080 (Landskap)",
-    val appVersion: String = "IMRAN HOME V1.0.0"
+    val appVersion: String = "IMRAN SMART TV V2.0.0"
 )

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ExternalLink, X } from "lucide-react";
 import { AndroidSourceView } from "./components/AndroidSourceView";
 import { AppIcon } from "./components/AppIcon";
@@ -9,23 +9,43 @@ import { DownloadApkView } from "./components/DownloadApkView";
 import { HomeView } from "./components/HomeView";
 import { ImranAiView } from "./components/ImranAiView";
 import { MediaView } from "./components/MediaView";
+import { PersonalizationView } from "./components/PersonalizationView";
 import { RemotePad } from "./components/RemotePad";
 import { SettingsView } from "./components/SettingsView";
 import { SystemView } from "./components/SystemView";
 import { TopBar } from "./components/TopBar";
-import { DEFAULT_SETTINGS, MEDIA_ASSETS, TV_APPS_CATALOG } from "./data/tvApps";
-import type { ChatEntry, ImranSettings, ScreenId, TvAppItem } from "./types/tvos";
-import { playConfirmTone, playNavClick } from "./utils/sound";
+import {
+  BUILTIN_WALLPAPERS,
+  DEFAULT_PERSONALIZATION,
+  DEFAULT_SETTINGS,
+  MEDIA_ASSETS,
+  THEME_OPTIONS,
+  TV_APPS_CATALOG,
+} from "./data/tvApps";
+import type {
+  ChatEntry,
+  ImranSettings,
+  PersonalizationConfig,
+  ScreenId,
+  ThemePreset,
+  TvAppItem,
+  UserThemeProfile,
+} from "./types/tvos";
+import { type NavDirection, playConfirmTone, playNavMove } from "./utils/sound";
 
 const SETTINGS_KEY = "imran_tvos_settings_v1";
 const USAGE_KEY = "imran_tvos_usage_v1";
 const CHAT_KEY = "imran_tvos_chat_v1";
+const PERSONALIZATION_KEY = "imran_smarttv_personalization_v2";
+const PROFILES_KEY = "imran_smarttv_profiles_v2";
+const FAVORITES_KEY = "imran_smarttv_favorites_v2";
+const RECENTS_KEY = "imran_smarttv_recents_v2";
 
 const INITIAL_CHAT: ChatEntry[] = [
   {
     id: "welcome",
     role: "assistant",
-    text: "Selamat datang ke IMRAN AI pada IMRAN TV OS. Anda boleh bertanya dalam Bahasa Melayu tentang Tanix TX6, cadangan hiburan, atau pemasangan APK.",
+    text: "Selamat datang ke IMRAN AI pada IMRAN SMART TV V2. Anda boleh bertanya dalam Bahasa Melayu tentang Tanix TX6, cadangan hiburan, atau pemasangan APK.",
     timestamp: new Date().toLocaleTimeString("ms-MY", { hour: "2-digit", minute: "2-digit" }),
   },
 ];
@@ -37,6 +57,38 @@ function loadSettings(): ImranSettings {
     return { ...DEFAULT_SETTINGS, ...(JSON.parse(raw) as Partial<ImranSettings>) };
   } catch {
     return DEFAULT_SETTINGS;
+  }
+}
+
+function loadPersonalization(): PersonalizationConfig {
+  try {
+    const raw = window.localStorage.getItem(PERSONALIZATION_KEY);
+    if (!raw) return DEFAULT_PERSONALIZATION;
+    return { ...DEFAULT_PERSONALIZATION, ...(JSON.parse(raw) as Partial<PersonalizationConfig>) };
+  } catch {
+    return DEFAULT_PERSONALIZATION;
+  }
+}
+
+function loadProfiles(): UserThemeProfile[] {
+  try {
+    const raw = window.localStorage.getItem(PROFILES_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as UserThemeProfile[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function loadStringArray(key: string): string[] {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as string[];
+    return Array.isArray(parsed) ? parsed.filter((x) => typeof x === "string") : [];
+  } catch {
+    return [];
   }
 }
 
@@ -61,7 +113,15 @@ function loadChat(): ChatEntry[] {
   }
 }
 
-// Spatial D-pad movement graph for the upgraded IMRAN HOME layout (indices 0..14)
+function directionFromKey(key: string): NavDirection {
+  if (key === "ArrowLeft") return "left";
+  if (key === "ArrowRight") return "right";
+  if (key === "ArrowUp") return "up";
+  if (key === "ArrowDown") return "down";
+  return "neutral";
+}
+
+// Spatial D-pad movement graph for the preserved Home Screen layout (indices 0..14)
 // Row 1: 0 (IMRAN AI), 1 (Media), 2 (System Widget)
 // Row 2: 3 (Cinema), 4 (Music), 5 (Control Center), 6 (APK Project)
 // Row 3 (Bottom Dock): 7..11 (Favourite apps), 12 (Pusat Aplikasi), 13 (Kawalan), 14 (Tetapan)
@@ -102,10 +162,17 @@ function moveHomeFocus(current: number, key: string): number {
 
 export default function App() {
   const [settings, setSettings] = useState<ImranSettings>(() => loadSettings());
+  const [personalization, setPersonalization] = useState<PersonalizationConfig>(() => loadPersonalization());
+  const [profiles, setProfiles] = useState<UserThemeProfile[]>(() => loadProfiles());
+  const [favoriteIds, setFavoriteIds] = useState<string[]>(() => loadStringArray(FAVORITES_KEY));
+  const [recentIds, setRecentIds] = useState<string[]>(() => loadStringArray(RECENTS_KEY));
   const [usageMap, setUsageMap] = useState<Record<string, number>>(() => loadUsage());
   const [chatMessages, setChatMessages] = useState<ChatEntry[]>(() => loadChat());
 
-  const [showBoot, setShowBoot] = useState<boolean>(() => settings.showBootAnimation);
+  // Cinematic Startup Animation plays ONLY on initial app launch, never on returning to Home
+  const [showBoot, setShowBoot] = useState<boolean>(
+    () => settings.showBootAnimation && personalization.startupCinematic,
+  );
   const [screen, setScreen] = useState<ScreenId>("home");
   const [homeFocus, setHomeFocus] = useState<number>(0);
   const [libraryFocus, setLibraryFocus] = useState<number>(0);
@@ -133,6 +200,38 @@ export default function App() {
 
   useEffect(() => {
     try {
+      window.localStorage.setItem(PERSONALIZATION_KEY, JSON.stringify(personalization));
+    } catch {
+      // Ignore storage quota errors (e.g. oversized gallery image)
+    }
+  }, [personalization]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(PROFILES_KEY, JSON.stringify(profiles));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [profiles]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(FAVORITES_KEY, JSON.stringify(favoriteIds));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [favoriteIds]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(RECENTS_KEY, JSON.stringify(recentIds.slice(0, 12)));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [recentIds]);
+
+  useEffect(() => {
+    try {
       window.localStorage.setItem(USAGE_KEY, JSON.stringify(usageMap));
     } catch {
       // Ignore storage quota errors
@@ -147,10 +246,61 @@ export default function App() {
     }
   }, [chatMessages]);
 
-  // Apply theme token preset onto root document element
+  // Apply theme preset, interface style, and custom color variables onto root element
   useEffect(() => {
-    document.documentElement.setAttribute("data-theme", settings.theme);
-  }, [settings.theme]);
+    const root = document.documentElement;
+    root.setAttribute("data-theme", settings.theme);
+    root.setAttribute("data-style", personalization.interfaceStyle);
+
+    root.style.setProperty("--tv-accent", personalization.accentColor);
+    root.style.setProperty("--tv-accent-2", personalization.primaryColor);
+    root.style.setProperty("--tv-accent-3", personalization.glowColor);
+    root.style.setProperty("--tv-accent-ring", personalization.accentColor);
+    root.style.setProperty(
+      "--tv-accent-glow",
+      personalization.glowEffects ? `${personalization.glowColor}55` : "rgba(56,189,248,0.12)",
+    );
+    root.style.setProperty(
+      "--tv-accent-gradient",
+      `linear-gradient(135deg, ${personalization.primaryColor} 0%, ${personalization.accentColor} 54%, ${personalization.glowColor} 100%)`,
+    );
+  }, [settings.theme, personalization]);
+
+  // Auto Theme Scheduler (checks local hour on mount & every 60s)
+  useEffect(() => {
+    if (!personalization.autoScheduleEnabled) return;
+    const applyScheduledTheme = () => {
+      const hour = new Date().getHours();
+      const isDay =
+        personalization.dayStartHour < personalization.nightStartHour
+          ? hour >= personalization.dayStartHour && hour < personalization.nightStartHour
+          : hour >= personalization.dayStartHour || hour < personalization.nightStartHour;
+      const targetTheme = isDay ? personalization.dayTheme : personalization.nightTheme;
+      const preset = THEME_OPTIONS.find((t) => t.id === targetTheme);
+      setSettings((prev) => (prev.theme === targetTheme ? prev : { ...prev, theme: targetTheme }));
+      if (preset) {
+        setPersonalization((prev) =>
+          prev.primaryColor === preset.primary && prev.accentColor === preset.accent && prev.glowColor === preset.glow
+            ? prev
+            : { ...prev, primaryColor: preset.primary, accentColor: preset.accent, glowColor: preset.glow },
+        );
+      }
+    };
+    applyScheduledTheme();
+    const id = window.setInterval(applyScheduledTheme, 60_000);
+    return () => window.clearInterval(id);
+  }, [
+    personalization.autoScheduleEnabled,
+    personalization.dayStartHour,
+    personalization.nightStartHour,
+    personalization.dayTheme,
+    personalization.nightTheme,
+  ]);
+
+  const activeWallpaper = useMemo(() => {
+    if (personalization.customWallpaperUrl) return personalization.customWallpaperUrl;
+    return BUILTIN_WALLPAPERS.find((w) => w.id === personalization.wallpaperId)?.src ?? MEDIA_ASSETS.wallpaper;
+  }, [personalization.customWallpaperUrl, personalization.wallpaperId]);
 
   const navigateTo = useCallback(
     (next: ScreenId) => {
@@ -169,10 +319,81 @@ export default function App() {
         ...prev,
         [app.id]: (prev[app.id] ?? app.defaultUsage) + 1,
       }));
+      setRecentIds((prev) => [app.id, ...prev.filter((id) => id !== app.id)].slice(0, 12));
       setLaunchedApp(app);
     },
     [settings.navSounds],
   );
+
+  const handleToggleFavorite = useCallback(
+    (appId: string) => {
+      playConfirmTone(settings.navSounds);
+      setFavoriteIds((prev) => (prev.includes(appId) ? prev.filter((id) => id !== appId) : [...prev, appId]));
+    },
+    [settings.navSounds],
+  );
+
+  const handleHomeFocusChange = useCallback(
+    (idx: number) => {
+      setHomeFocus((prev) => {
+        if (prev !== idx) {
+          playNavMove(settings.navSounds, idx > prev ? "right" : "left");
+        }
+        return idx;
+      });
+    },
+    [settings.navSounds],
+  );
+
+  const handleLibraryFocusChange = useCallback(
+    (idx: number) => {
+      setLibraryFocus((prev) => {
+        if (prev !== idx) {
+          playNavMove(settings.navSounds, idx > prev ? "right" : "left");
+        }
+        return idx;
+      });
+    },
+    [settings.navSounds],
+  );
+
+  const handleApplyPersonalization = useCallback(
+    (nextTheme: ThemePreset, nextConfig: PersonalizationConfig) => {
+      playConfirmTone(settings.navSounds);
+      setSettings((prev) => ({ ...prev, theme: nextTheme }));
+      setPersonalization(nextConfig);
+    },
+    [settings.navSounds],
+  );
+
+  const handleSaveProfile = useCallback(
+    (name: string, theme: ThemePreset, config: PersonalizationConfig) => {
+      playConfirmTone(settings.navSounds);
+      const profile: UserThemeProfile = {
+        id: `prof-${Date.now()}`,
+        name: name.trim() || "Profil Pengguna",
+        theme,
+        personalization: config,
+        updatedAt: new Date().toLocaleDateString("ms-MY"),
+      };
+      setProfiles((prev) => [profile, ...prev].slice(0, 12));
+    },
+    [settings.navSounds],
+  );
+
+  const handleDeleteProfile = useCallback(
+    (id: string) => {
+      playNavMove(settings.navSounds, "down");
+      setProfiles((prev) => prev.filter((p) => p.id !== id));
+    },
+    [settings.navSounds],
+  );
+
+  const handleResetPersonalization = useCallback(() => {
+    playConfirmTone(settings.navSounds);
+    setSettings((prev) => ({ ...prev, theme: DEFAULT_SETTINGS.theme }));
+    setPersonalization(DEFAULT_PERSONALIZATION);
+  }, [settings.navSounds]);
 
   const handleRemoteKey = useCallback(
     (key: string) => {
@@ -185,7 +406,7 @@ export default function App() {
 
       if (launchedApp) {
         if (key === "Escape" || key === "Enter") {
-          playNavClick(settings.navSounds);
+          playNavMove(settings.navSounds, "down");
           setLaunchedApp(null);
         }
         return;
@@ -193,15 +414,17 @@ export default function App() {
 
       if (key === "Escape") {
         if (screen !== "home") {
-          playNavClick(settings.navSounds);
+          playNavMove(settings.navSounds, "left");
           setScreen(screen === "source" ? "system" : "home");
         }
         return;
       }
 
+      const dir = directionFromKey(key);
+
       if (screen === "home") {
         if (key === "ArrowUp" || key === "ArrowDown" || key === "ArrowLeft" || key === "ArrowRight") {
-          playNavClick(settings.navSounds);
+          playNavMove(settings.navSounds, dir);
           setHomeFocus((prev) => {
             const next = moveHomeFocus(prev, key);
             const el = document.querySelector(`[data-focus-idx="${next}"]`) as HTMLElement | null;
@@ -218,21 +441,24 @@ export default function App() {
         const cols = window.innerWidth >= 1280 ? 4 : window.innerWidth >= 1024 ? 3 : window.innerWidth >= 640 ? 2 : 1;
 
         if (key === "ArrowRight") {
-          playNavClick(settings.navSounds);
+          playNavMove(settings.navSounds, "right");
           setLibraryFocus((prev) => Math.min(maxIdx, prev + 1));
         } else if (key === "ArrowLeft") {
-          playNavClick(settings.navSounds);
+          playNavMove(settings.navSounds, "left");
           setLibraryFocus((prev) => Math.max(0, prev - 1));
         } else if (key === "ArrowDown") {
-          playNavClick(settings.navSounds);
+          playNavMove(settings.navSounds, "down");
           setLibraryFocus((prev) => Math.min(maxIdx, prev + cols));
         } else if (key === "ArrowUp") {
-          playNavClick(settings.navSounds);
+          playNavMove(settings.navSounds, "up");
           setLibraryFocus((prev) => Math.max(0, prev - cols));
         } else if (key === "Enter") {
           const el = document.querySelector(`[data-focus-idx="${libraryFocus}"]`) as HTMLButtonElement | null;
           el?.click();
         }
+      } else if (key === "ArrowUp" || key === "ArrowDown" || key === "ArrowLeft" || key === "ArrowRight") {
+        // Tactile directional move sound on other pages too (Control Center, Personalization, Media, System, Settings)
+        playNavMove(settings.navSounds, dir);
       }
     },
     [showBoot, launchedApp, screen, homeFocus, libraryFocus, settings.navSounds],
@@ -262,6 +488,8 @@ export default function App() {
         } else if (e.key === "Escape") {
           e.preventDefault();
           handleRemoteKey("Escape");
+        } else {
+          handleRemoteKey(e.key);
         }
       } else if (e.key === "Enter" && !isTyping) {
         const activeTag = document.activeElement?.tagName;
@@ -283,12 +511,16 @@ export default function App() {
         ? "motion-minimal"
         : "";
 
+  const ambientOpacity = personalization.ambientLighting
+    ? Math.max(0.08, Math.min(0.65, (personalization.ambientIntensity / 100) * 0.55))
+    : 0;
+
   return (
     <div className={`relative min-h-screen bg-[#03060D] text-[#F1F5F9] overflow-x-hidden ${motionClass}`}>
-      {/* Deep navy Smart TV OS atmospheric backdrop */}
+      {/* Deep navy Smart TV OS atmospheric backdrop (hidden on Personalization which uses its own fixed living-room TV photo) */}
       <div className="pointer-events-none fixed inset-0 z-0">
         <img
-          src={MEDIA_ASSETS.wallpaper}
+          src={activeWallpaper}
           alt=""
           aria-hidden="true"
           referrerPolicy="no-referrer"
@@ -301,9 +533,18 @@ export default function App() {
               "linear-gradient(180deg, rgba(3,6,13,0.68) 0%, rgba(5,10,22,0.52) 48%, rgba(3,6,13,0.92) 100%)",
           }}
         />
+        {personalization.ambientLighting && (
+          <div
+            className="absolute inset-0 transition-opacity duration-500"
+            style={{
+              opacity: ambientOpacity,
+              background: `radial-gradient(circle at 22% 18%, ${personalization.primaryColor}44, transparent 48%), radial-gradient(circle at 80% 82%, ${personalization.glowColor}44, transparent 50%)`,
+            }}
+          />
+        )}
       </div>
 
-      {/* IMRAN BOOT in-app startup screen */}
+      {/* IMRAN SMART TV Cinematic Startup Animation */}
       {showBoot && <BootScreen onComplete={() => setShowBoot(false)} />}
 
       {/* Main TV OS Launcher Canvas */}
@@ -322,7 +563,7 @@ export default function App() {
               usageMap={usageMap}
               cardScale={settings.cardScale}
               focusedIndex={homeFocus}
-              onFocusIndex={setHomeFocus}
+              onFocusIndex={handleHomeFocusChange}
               onNavigate={navigateTo}
               onLaunchApp={launchApp}
             />
@@ -332,9 +573,12 @@ export default function App() {
             <AppLibraryView
               apps={TV_APPS_CATALOG}
               usageMap={usageMap}
+              favoriteIds={favoriteIds}
+              recentIds={recentIds}
+              onToggleFavorite={handleToggleFavorite}
               cardScale={settings.cardScale}
               focusedIndex={libraryFocus}
-              onFocusIndex={setLibraryFocus}
+              onFocusIndex={handleLibraryFocusChange}
               onLaunchApp={launchApp}
               onBack={() => navigateTo("home")}
             />
@@ -352,11 +596,25 @@ export default function App() {
               settings={settings}
               online={online}
               onChange={(patch) => {
-                playNavClick(settings.navSounds);
+                playNavMove(settings.navSounds, "neutral");
                 setSettings((prev) => ({ ...prev, ...patch }));
               }}
               onReplayBoot={() => setShowBoot(true)}
               onNavigate={navigateTo}
+              onBack={() => navigateTo("home")}
+            />
+          )}
+
+          {screen === "personalization" && (
+            <PersonalizationView
+              settings={settings}
+              personalization={personalization}
+              profiles={profiles}
+              onApply={handleApplyPersonalization}
+              onSaveProfile={handleSaveProfile}
+              onDeleteProfile={handleDeleteProfile}
+              onResetAll={handleResetPersonalization}
+              onReplayBoot={() => setShowBoot(true)}
               onBack={() => navigateTo("home")}
             />
           )}
@@ -390,12 +648,13 @@ export default function App() {
             <SettingsView
               settings={settings}
               onChange={(patch) => {
-                playNavClick(settings.navSounds);
+                playNavMove(settings.navSounds, "neutral");
                 setSettings((prev) => ({ ...prev, ...patch }));
               }}
               onReset={() => {
                 playConfirmTone(settings.navSounds);
                 setSettings(DEFAULT_SETTINGS);
+                setPersonalization(DEFAULT_PERSONALIZATION);
               }}
               onReplayBoot={() => setShowBoot(true)}
               onBack={() => navigateTo("home")}
@@ -447,7 +706,7 @@ export default function App() {
 
             <div className="mt-4 rounded-xl bg-black/40 border border-white/[0.08] p-3.5 text-xs text-slate-400">
               Pada pratonton pelayar ini, pelancaran aplikasi disimulasikan. Apabila dipasang sebagai APK pada{" "}
-              <span className="text-slate-200">Tanix TX6 (Android 9)</span>, IMRAN HOME memanggil{" "}
+              <span className="text-slate-200">Tanix TX6 (Android 9)</span>, IMRAN SMART TV memanggil{" "}
               <span className="text-slate-200" style={{ fontFamily: "var(--font-mono)" }}>
                 PackageManager.getLeanbackLaunchIntentForPackage()
               </span>{" "}

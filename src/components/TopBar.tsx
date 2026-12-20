@@ -13,9 +13,10 @@ interface TopBarProps {
 const NAV_ITEMS: Array<{ id: ScreenId; label: string }> = [
   { id: "home", label: "Utama" },
   { id: "ai", label: "IMRAN AI" },
-  { id: "library", label: "Aplikasi" },
+  { id: "library", label: "Aplikasi 2.0" },
   { id: "media", label: "Media" },
   { id: "control", label: "Kawalan" },
+  { id: "personalization", label: "Personalization" },
   { id: "system", label: "Sistem" },
   { id: "apk", label: "Muat Turun APK" },
   { id: "settings", label: "Tetapan" },
@@ -54,11 +55,11 @@ export function TopBar({ activeScreen, showSystemInfo, onNavigate, onReplayBoot 
   return (
     <header className="relative z-20 w-full px-5 md:px-8 lg:px-10 2xl:px-14 pt-5 pb-3">
       <div className="w-full flex items-center justify-between gap-6">
-        {/* Zone 1: IMRAN TV OS Brand */}
+        {/* Zone 1: IMRAN SMART TV Brand */}
         <button
           type="button"
           onClick={onReplayBoot}
-          title="Main semula animasi IMRAN BOOT"
+          title="Main semula animasi pembukaan IMRAN SMART TV"
           className="flex items-center gap-3 shrink-0 cursor-pointer group focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tv-accent)] rounded-xl pr-2"
         >
           <ImranLogo size={38} className="transition-transform duration-200 group-hover:scale-105" />
@@ -66,13 +67,13 @@ export function TopBar({ activeScreen, showSystemInfo, onNavigate, onReplayBoot 
             className="text-lg md:text-xl font-bold tracking-[0.08em] text-white whitespace-nowrap"
             style={{ fontFamily: "var(--font-display)" }}
           >
-            IMRAN TV OS
+            IMRAN <span style={{ color: "var(--tv-accent)" }}>SMART TV</span>
           </span>
         </button>
 
-        {/* Zone 2: Clean unified TV OS navigation bar */}
+        {/* Zone 2: Clean unified Smart TV navigation bar */}
         <nav
-          aria-label="Navigasi utama IMRAN TV OS"
+          aria-label="Navigasi utama IMRAN SMART TV"
           className="hidden xl:flex items-center gap-1 p-1 rounded-2xl tv-glass"
         >
           {NAV_ITEMS.map((item) => {

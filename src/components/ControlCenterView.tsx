@@ -1,8 +1,8 @@
 import {
-  ArrowLeft,
   Info,
   Mic,
   Monitor,
+  Palette,
   Play,
   SlidersHorizontal,
   Sparkles,
@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { THEME_OPTIONS } from "../data/tvApps";
 import type { ImranSettings, ScreenId } from "../types/tvos";
+import { ImranPageHeader } from "./ImranPageHeader";
 
 interface ControlCenterViewProps {
   settings: ImranSettings;
@@ -32,26 +33,15 @@ export function ControlCenterView({
   onNavigate,
   onBack,
 }: ControlCenterViewProps) {
+  const navConn = (navigator as Navigator & { connection?: { effectiveType?: string; downlink?: number } }).connection;
+
   return (
-    <div className="screen-enter w-full px-5 md:px-8 lg:px-10 2xl:px-14 pb-16 pt-2 space-y-7">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-white" style={{ fontFamily: "var(--font-display)" }}>
-            IMRAN Control Center
-          </h1>
-          <p className="text-sm text-slate-400 mt-1">
-            Panel kawalan pantas untuk bunyi navigasi, animasi GPU Mali-T720, tema dan pintasan utama TV OS.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={onBack}
-          className="tv-card px-4 py-2.5 rounded-xl tv-glass text-sm font-medium text-slate-200 cursor-pointer inline-flex items-center gap-2 whitespace-nowrap"
-        >
-          <ArrowLeft className="h-4 w-4" style={{ color: "var(--tv-accent)" }} />
-          Kembali
-        </button>
-      </div>
+    <div className="screen-enter w-full px-5 md:px-8 lg:px-10 2xl:px-14 pb-16 pt-2 space-y-6">
+      <ImranPageHeader
+        sectionLabel="IMRAN CONTROL CENTER"
+        subtitle="Status rangkaian, kawalan audio dalaman, animasi GPU Mali-T720 dan pintasan tetapan Android 9."
+        onBack={onBack}
+      />
 
       {/* Quick Toggle Tiles */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -97,12 +87,10 @@ export function ControlCenterView({
           className="tv-card rounded-2xl tv-glass p-6 text-left cursor-pointer flex flex-col justify-between min-h-[156px]"
         >
           <div className="flex items-center justify-between">
-            <div
-              className="h-11 w-11 rounded-xl flex items-center justify-center bg-indigo-500/15 text-indigo-300"
-            >
+            <div className="h-11 w-11 rounded-xl flex items-center justify-center bg-indigo-500/15 text-indigo-300">
               <Zap className="h-5 w-5" />
             </div>
-            <span className="text-xs font-medium text-indigo-300 capitalize">
+            <span className="text-xs font-medium text-indigo-300">
               {settings.animationLevel === "smooth"
                 ? "Lancar"
                 : settings.animationLevel === "minimal"
@@ -112,7 +100,7 @@ export function ControlCenterView({
           </div>
           <div>
             <div className="text-lg font-semibold text-white">Mod Animasi</div>
-            <div className="text-xs text-slate-400 mt-0.5">Tekan untuk tukar prestasi GPU TX6</div>
+            <div className="text-xs text-slate-400 mt-0.5">Tekan untuk optimumkan GPU TX6</div>
           </div>
         </button>
 
@@ -161,15 +149,26 @@ export function ControlCenterView({
         </button>
       </div>
 
-      {/* Theme Quick Picker + Network/Actions */}
+      {/* Theme Quick Picker + Network/Android Shortcuts */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <section className="lg:col-span-7 rounded-3xl tv-glass p-6 space-y-4">
-          <div className="flex items-center gap-2 text-sm font-semibold text-white">
-            <SlidersHorizontal className="h-4 w-4" style={{ color: "var(--tv-accent)" }} />
-            <span>Tukar Tema IMRAN TV OS</span>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-sm font-semibold text-white">
+              <SlidersHorizontal className="h-4 w-4" style={{ color: "var(--tv-accent)" }} />
+              <span>Tukar Tema Pantas</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate("personalization")}
+              className="text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+              style={{ color: "var(--tv-accent)" }}
+            >
+              <Palette className="h-3.5 w-3.5" />
+              Buka Personalization
+            </button>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            {THEME_OPTIONS.map((t) => {
+            {THEME_OPTIONS.slice(0, 6).map((t) => {
               const active = settings.theme === t.id;
               return (
                 <button
@@ -190,7 +189,7 @@ export function ControlCenterView({
         </section>
 
         <section className="lg:col-span-5 rounded-3xl tv-glass p-6 flex flex-col justify-between space-y-5">
-          <div className="space-y-4">
+          <div className="space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5 text-sm font-semibold text-white">
                 {online ? (
@@ -202,8 +201,18 @@ export function ControlCenterView({
               </div>
               <span className="text-xs text-slate-300">{online ? "Dalam Talian" : "Luar Talian"}</span>
             </div>
+            <div className="grid grid-cols-2 gap-2.5 text-xs">
+              <div className="rounded-xl bg-black/35 border border-white/10 p-3">
+                <div className="text-slate-400">Jenis Sambungan</div>
+                <div className="text-white font-mono mt-0.5">{navConn?.effectiveType?.toUpperCase() ?? "Tidak tersedia"}</div>
+              </div>
+              <div className="rounded-xl bg-black/35 border border-white/10 p-3">
+                <div className="text-slate-400">Kelajuan Anggaran</div>
+                <div className="text-white font-mono mt-0.5">{navConn?.downlink ? `${navConn.downlink} Mbps` : "Tidak tersedia"}</div>
+              </div>
+            </div>
             <p className="text-xs text-slate-400 leading-relaxed">
-              Status rangkaian ini dibaca terus daripada pelayar / peranti. Untuk menukar sambungan Wi-Fi sistem Tanix TX6, gunakan menu Tetapan Android 9 asal.
+              Dalam APK natif Android 9, Control Center turut menyediakan pintasan terus ke Tetapan Wi-Fi, Paparan, Bunyi & kawalan kelantangan `AudioManager` sebenar.
             </p>
           </div>
 
@@ -232,7 +241,7 @@ export function ControlCenterView({
       <div className="rounded-2xl tv-glass p-4 flex items-start gap-3">
         <Info className="h-4 w-4 shrink-0 mt-0.5" style={{ color: "var(--tv-accent)" }} />
         <p className="text-xs text-slate-300 leading-relaxed">
-          Control Center mengawal tetapan dalaman IMRAN TV OS sahaja tanpa memerlukan akses root atau mengubah tetapan sistem Android 9 yang dilindungi.
+          Control Center tidak mendakwa boleh menukar tetapan sistem Android yang dilindungi tanpa kebenaran atau akses root.
         </p>
       </div>
     </div>

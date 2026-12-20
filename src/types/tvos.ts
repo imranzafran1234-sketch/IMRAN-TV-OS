@@ -4,16 +4,31 @@ export type ScreenId =
   | "library"
   | "media"
   | "control"
+  | "personalization"
   | "system"
   | "apk"
   | "settings"
   | "source";
 
-export type ThemePreset = "cyber" | "cyan" | "emerald" | "amber" | "glacier";
+export type ThemePreset =
+  | "cyber"
+  | "neon-purple"
+  | "midnight"
+  | "aurora"
+  | "cyber-blue"
+  | "cyan"
+  | "emerald"
+  | "amber"
+  | "glacier";
+
 export type AnimationLevel = "smooth" | "minimal" | "none";
 export type CardScale = "compact" | "standard" | "large";
+export type InterfaceStyle = "glassmorphism" | "cyberpunk" | "minimalist" | "luxury";
+export type ScreensaverMode = "clock" | "galaxy" | "nature" | "idle";
+export type PanelSize = "compact" | "balanced" | "spacious";
+export type LayoutMode = "grid" | "wide" | "cinema";
 
-export type AppCategory = "semua" | "penstriman" | "media" | "utiliti" | "permainan";
+export type AppCategory = "semua" | "kegemaran" | "terkini" | "penstriman" | "media" | "utiliti" | "permainan";
 
 export type MediaCategory = "semua" | "video" | "muzik" | "gambar";
 
@@ -21,7 +36,7 @@ export interface TvAppItem {
   id: string;
   name: string;
   packageName: string;
-  category: Exclude<AppCategory, "semua">;
+  category: Exclude<AppCategory, "semua" | "kegemaran" | "terkini">;
   description: string;
   accentHex: string;
   iconKey: string;
@@ -39,6 +54,45 @@ export interface MediaLibraryItem {
   durationOrSize: string;
   resolutionOrFormat: string;
   image?: string;
+  localUrl?: string;
+  isUserLocal?: boolean;
+}
+
+export interface PersonalizationConfig {
+  primaryColor: string;
+  accentColor: string;
+  glowColor: string;
+  interfaceStyle: InterfaceStyle;
+  wallpaperId: string;
+  customWallpaperUrl: string | null;
+  animatedWallpaper: boolean;
+  animationSpeed: "perlahan" | "sederhana" | "pantas";
+  pageTransitions: boolean;
+  glowEffects: boolean;
+  ambientLighting: boolean;
+  ambientIntensity: number; // 0..100
+  layoutMode: LayoutMode;
+  panelSize: PanelSize;
+  showWidgetClock: boolean;
+  showWidgetDate: boolean;
+  showWidgetSystem: boolean;
+  showWidgetWeather: boolean;
+  screensaverMode: ScreensaverMode;
+  startupCinematic: boolean;
+  visualizerEnabled: boolean;
+  autoScheduleEnabled: boolean;
+  dayStartHour: number;
+  nightStartHour: number;
+  dayTheme: ThemePreset;
+  nightTheme: ThemePreset;
+}
+
+export interface UserThemeProfile {
+  id: string;
+  name: string;
+  theme: ThemePreset;
+  personalization: PersonalizationConfig;
+  updatedAt: string;
 }
 
 export interface ImranSettings {

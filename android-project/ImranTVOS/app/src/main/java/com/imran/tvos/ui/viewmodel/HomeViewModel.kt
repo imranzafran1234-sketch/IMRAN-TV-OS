@@ -9,11 +9,17 @@ import com.imran.tvos.data.model.CardScale
 import com.imran.tvos.data.model.ChatMessage
 import com.imran.tvos.data.model.DeviceSpecs
 import com.imran.tvos.data.model.ImranThemePreset
+import com.imran.tvos.data.model.MediaEntry
+import com.imran.tvos.data.model.PersonalizationSettings
+import com.imran.tvos.data.model.SavedThemeProfile
+import com.imran.tvos.data.model.SystemMetrics
 import com.imran.tvos.data.model.TvApp
 import com.imran.tvos.data.repository.AiProvider
 import com.imran.tvos.data.repository.InstalledAppsRepository
+import com.imran.tvos.data.repository.MediaRepository
 import com.imran.tvos.data.repository.ProxyBackendAiProvider
 import com.imran.tvos.data.repository.SettingsRepository
+import com.imran.tvos.data.repository.SystemMonitorRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -25,6 +31,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     private val appsRepo = InstalledAppsRepository(application)
     private val settingsRepo = SettingsRepository(application)
+    private val mediaRepo = MediaRepository(application)
+    private val monitorRepo = SystemMonitorRepository(application)
     private val aiProvider: AiProvider = ProxyBackendAiProvider()
 
     val deviceSpecs = DeviceSpecs()
@@ -35,11 +43,38 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         initialValue = AppSettings()
     )
 
+    val favoritePackages: StateFlow<Set<String>> = settingsRepo.favoritePackagesFlow.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = emptySet()
+    )
+
+    val recentPackages: StateFlow<List<String>> = settingsRepo.recentPackagesFlow.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = emptyList()
+    )
+
+    val savedProfiles: StateFlow<List<SavedThemeProfile>> = settingsRepo.profilesFlow.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = emptyList()
+    )
+
     private val _installedApps = MutableStateFlow<List<TvApp>>(emptyList())
     val installedApps: StateFlow<List<TvApp>> = _installedApps.asStateFlow()
 
     private val _appsLoading = MutableStateFlow(true)
     val appsLoading: StateFlow<Boolean> = _appsLoading.asStateFlow()
+
+    private val _mediaItems = MutableStateFlow<List<MediaEntry>>(emptyList())
+    val mediaItems: StateFlow<List<MediaEntry>> = _mediaItems.asStateFlow()
+
+    private val _mediaLoading = MutableStateFlow(false)
+    val mediaLoading: StateFlow<Boolean> = _mediaLoading.asStateFlow()
+
+    private val _systemMetrics = MutableStateFlow(monitorRepo.snapshot())
+    val systemMetrics: StateFlow<SystemMetrics> = _systemMetrics.asStateFlow()
 
     private val _statusBanner = MutableStateFlow<String?>(null)
     val statusBanner: StateFlow<String?> = _statusBanner.asStateFlow()
@@ -48,7 +83,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         listOf(
             ChatMessage(
                 isUser = false,
-                text = "Selamat datang ke IMRAN AI pada Tanix TX6. Taip soalan anda atau tekan ikon mikrofon jika peranti menyokong input suara."
+                text = "Selamat datang ke IMRAN AI pada IMRAN SMART TV V2. Taip soalan anda atau tekan ikon mikrofon jika peranti menyokong input suara."
             )
         )
     )
@@ -62,6 +97,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         refreshInstalledApps()
+        refreshSystemMetrics()
     }
 
     fun refreshInstalledApps() {
@@ -78,9 +114,39 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun launchApp(packageName: String, label: String) {
         appsRepo.launchApp(packageName)
+            .onSuccess {
+                viewModelScope.launch { settingsRepo.recordRecentPackage(packageName) }
+            }
             .onFailure {
                 _statusBanner.value = "Tidak dapat membuka $label: ${it.message}"
             }
+    }
+
+    fun toggleFavorite(packageName: String) {
+        viewModelScope.launch { settingsRepo.toggleFavoritePackage(packageName) }
+    }
+
+    fun scanLocalMedia() {
+        viewModelScope.launch {
+            _mediaLoading.value = true
+            mediaRepo.loadLocalMedia()
+                .onSuccess { _mediaItems.value = it }
+                .onFailure {
+                    _statusBanner.value = "Gagal mengimbas media tempatan: ${it.message}"
+                }
+            _mediaLoading.value = false
+        }
+    }
+
+    fun openMedia(entry: MediaEntry) {
+        mediaRepo.openMedia(entry)
+            .onFailure {
+                _statusBanner.value = "Tiada pemain Android sesuai untuk ${entry.title}."
+            }
+    }
+
+    fun refreshSystemMetrics() {
+        _systemMetrics.value = monitorRepo.snapshot()
     }
 
     fun clearBanner() {
@@ -127,4 +193,37 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     fun setShowSystemInfoBar(visible: Boolean) = viewModelScope.launch { settingsRepo.setShowSystemInfoBar(visible) }
     fun setShowBootAnimation(enabled: Boolean) = viewModelScope.launch { settingsRepo.setShowBootAnimation(enabled) }
     fun setAiVoiceEnabled(enabled: Boolean) = viewModelScope.launch { settingsRepo.setAiVoiceEnabled(enabled) }
+
+    fun applyPersonalization(theme: ImranThemePreset, p: PersonalizationSettings) {
+        viewModelScope.launch {
+            settingsRepo.savePersonalization(theme, p)
+            _statusBanner.value = "Tema ${theme.displayName} disimpan ke DataStore."
+        }
+    }
+
+    fun saveThemeProfile(name: String, theme: ImranThemePreset, p: PersonalizationSettings) {
+        viewModelScope.launch { settingsRepo.saveProfile(name, theme, p) }
+    }
+
+    fun deleteThemeProfile(profileId: String) {
+        viewModelScope.launch { settingsRepo.deleteProfile(profileId) }
+    }
+
+    fun resetPersonalization() {
+        viewModelScope.launch {
+            settingsRepo.resetPersonalization()
+            _statusBanner.value = "Penampilan dikembalikan ke tetapan asal."
+        }
+    }
+
+    fun exportThemeJson(theme: ImranThemePreset, p: PersonalizationSettings): String =
+        settingsRepo.exportBackupJson(theme, p)
+
+    fun importThemeJson(rawJson: String) {
+        viewModelScope.launch {
+            settingsRepo.importBackupJson(rawJson)
+                .onSuccess { theme -> _statusBanner.value = "Sandaran tema ${theme.displayName} berjaya dipulihkan." }
+                .onFailure { _statusBanner.value = "Format JSON tidak sah." }
+        }
+    }
 }

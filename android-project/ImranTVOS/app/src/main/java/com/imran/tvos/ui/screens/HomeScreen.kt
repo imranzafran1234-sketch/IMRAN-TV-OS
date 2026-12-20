@@ -44,6 +44,7 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     onOpenMedia: () -> Unit,
     onOpenControl: () -> Unit,
+    onOpenPersonalization: () -> Unit,
     onOpenSystem: () -> Unit
 ) {
     val palette = LocalImranPalette.current
@@ -334,6 +335,7 @@ fun HomeScreen(
             ) {
                 DockActionCard("Pusat Aplikasi", "${apps.size} dikesan", onOpenLibrary, settings, Modifier.weight(1f))
                 DockActionCard("Control Center", "Tema & bunyi pantas", onOpenControl, settings, Modifier.weight(1f))
+                DockActionCard("Personalization", "18 Studio & Tema", onOpenPersonalization, settings, Modifier.weight(1f))
                 DockActionCard("Imran Settings", "Konfigurasi lengkap", onOpenSettings, settings, Modifier.weight(1f))
             }
         }

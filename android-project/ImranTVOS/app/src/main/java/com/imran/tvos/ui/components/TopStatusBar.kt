@@ -65,10 +65,10 @@ fun TopStatusBar(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Logo IMRAN TV OS
+        // Logo IMRAN SMART TV
         Column {
             Text(
-                text = "IMRAN TV OS",
+                text = "IMRAN SMART TV",
                 color = palette.textPrimary,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,

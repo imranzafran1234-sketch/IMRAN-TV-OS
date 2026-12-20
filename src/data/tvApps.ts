@@ -1,7 +1,8 @@
-import type { ImranSettings, MediaLibraryItem, TvAppItem } from "../types/tvos";
+import type { ImranSettings, MediaLibraryItem, PersonalizationConfig, TvAppItem } from "../types/tvos";
 
 export const MEDIA_ASSETS = {
   wallpaper: "/src/assets/images/imran_tv_navy_backdrop_1797735521225.jpg",
+  personalizationRoom: "/src/assets/images/imran_personalization_room_1797744387467.jpg",
   aiOrb: "/src/assets/images/imran_ai_orb_1797734380445.jpg",
   mediaShowcase: "/src/assets/images/imran_media_showcase_1797735522741.jpg",
   recCinema: "/src/assets/images/rec_cinema_card_1797734380509.jpg",
@@ -18,8 +19,44 @@ export const TANIX_TX6_SPECS = [
   { label: "Storan Dalaman", value: "55.26 GB" },
   { label: "Resolusi Sasaran", value: "1920 × 1080 (Landskap)" },
   { label: "Nisbah Skrin", value: "16:9 Smart TV" },
-  { label: "Versi IMRAN TV OS", value: "V1.2 (UI Naik Taraf)" },
+  { label: "Versi IMRAN SMART TV", value: "V2.0.0 (versionCode 3)" },
 ] as const;
+
+export const DEFAULT_PERSONALIZATION: PersonalizationConfig = {
+  primaryColor: "#38bdf8",
+  accentColor: "#22d3ee",
+  glowColor: "#818cf8",
+  interfaceStyle: "glassmorphism",
+  wallpaperId: "cyber-navy",
+  customWallpaperUrl: null,
+  animatedWallpaper: true,
+  animationSpeed: "sederhana",
+  pageTransitions: true,
+  glowEffects: true,
+  ambientLighting: true,
+  ambientIntensity: 68,
+  layoutMode: "grid",
+  panelSize: "balanced",
+  showWidgetClock: true,
+  showWidgetDate: true,
+  showWidgetSystem: true,
+  showWidgetWeather: false,
+  screensaverMode: "clock",
+  startupCinematic: true,
+  visualizerEnabled: false,
+  autoScheduleEnabled: false,
+  dayStartHour: 7,
+  nightStartHour: 19,
+  dayTheme: "cyber-blue",
+  nightTheme: "cyber",
+};
+
+export const BUILTIN_WALLPAPERS: Array<{ id: string; label: string; src: string; note: string }> = [
+  { id: "cyber-navy", label: "Cyber Navy", src: MEDIA_ASSETS.wallpaper, note: "Latar OLED biru navy gelap" },
+  { id: "luxury-room", label: "Ruang TV Premium", src: MEDIA_ASSETS.personalizationRoom, note: "Ruang tamu moden dengan TV neon" },
+  { id: "ai-orb", label: "Adaptive AI Horizon", src: MEDIA_ASSETS.aiOrb, note: "Cahaya sian & ungu futuristik" },
+  { id: "media-night", label: "Pawagam Malam", src: MEDIA_ASSETS.mediaShowcase, note: "Nuansa filem ruang tamu" },
+];
 
 export const DEFAULT_SETTINGS: ImranSettings = {
   theme: "cyber",
@@ -31,17 +68,96 @@ export const DEFAULT_SETTINGS: ImranSettings = {
   aiVoiceEnabled: true,
 };
 
-export const THEME_OPTIONS: Array<{ id: ImranSettings["theme"]; label: string; swatch: string; note: string }> = [
+export const THEME_OPTIONS: Array<{
+  id: ImranSettings["theme"];
+  label: string;
+  swatch: string;
+  primary: string;
+  accent: string;
+  glow: string;
+  note: string;
+}> = [
   {
     id: "cyber",
     label: "Cyber Navy",
     swatch: "linear-gradient(135deg, #38bdf8, #22d3ee, #818cf8)",
-    note: "Biru neon, sian & ungu",
+    primary: "#38bdf8",
+    accent: "#22d3ee",
+    glow: "#818cf8",
+    note: "Biru neon, sian & ungu gelap",
   },
-  { id: "cyan", label: "Neon Sian", swatch: "#22d3ee", note: "Aksen sian minimalis" },
-  { id: "emerald", label: "Zamrud Digital", swatch: "#34d399", note: "Tenang & kontras tajam" },
-  { id: "amber", label: "Amber Horizon", swatch: "#fbbf24", note: "Hangat untuk malam" },
-  { id: "glacier", label: "Glasier Putih", swatch: "#e2e8f0", note: "Monokrom elegan" },
+  {
+    id: "neon-purple",
+    label: "Neon Purple",
+    swatch: "linear-gradient(135deg, #a855f7, #c084fc, #38bdf8)",
+    primary: "#a855f7",
+    accent: "#c084fc",
+    glow: "#818cf8",
+    note: "Ungu neon futuristik mewah",
+  },
+  {
+    id: "midnight",
+    label: "Midnight Black",
+    swatch: "linear-gradient(135deg, #1e293b, #60a5fa, #38bdf8)",
+    primary: "#60a5fa",
+    accent: "#93c5fd",
+    glow: "#38bdf8",
+    note: "Hitam pekat OLED minimalis",
+  },
+  {
+    id: "aurora",
+    label: "Aurora",
+    swatch: "linear-gradient(135deg, #22d3ee, #34d399, #818cf8)",
+    primary: "#34d399",
+    accent: "#22d3ee",
+    glow: "#818cf8",
+    note: "Cahaya aurora biru-hijau-ungu",
+  },
+  {
+    id: "cyber-blue",
+    label: "Cyber Blue",
+    swatch: "linear-gradient(135deg, #0ea5e9, #38bdf8, #6366f1)",
+    primary: "#0ea5e9",
+    accent: "#38bdf8",
+    glow: "#6366f1",
+    note: "Biru elektrik generasi baharu",
+  },
+  {
+    id: "cyan",
+    label: "Neon Sian",
+    swatch: "#22d3ee",
+    primary: "#22d3ee",
+    accent: "#38bdf8",
+    glow: "#06b6d4",
+    note: "Aksen sian minimalis",
+  },
+  {
+    id: "emerald",
+    label: "Zamrud Digital",
+    swatch: "#34d399",
+    primary: "#34d399",
+    accent: "#2dd4bf",
+    glow: "#38bdf8",
+    note: "Tenang & kontras tajam",
+  },
+  {
+    id: "amber",
+    label: "Amber Horizon",
+    swatch: "#fbbf24",
+    primary: "#fbbf24",
+    accent: "#f59e0b",
+    glow: "#fb923c",
+    note: "Hangat untuk malam",
+  },
+  {
+    id: "glacier",
+    label: "Glasier Putih",
+    swatch: "#e2e8f0",
+    primary: "#e2e8f0",
+    accent: "#cbd5e1",
+    glow: "#94a3b8",
+    note: "Monokrom elegan",
+  },
 ];
 
 export const TV_APPS_CATALOG: TvAppItem[] = [

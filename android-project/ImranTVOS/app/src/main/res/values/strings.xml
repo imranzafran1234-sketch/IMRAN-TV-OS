@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">IMRAN HOME</string>
-    <string name="os_name">IMRAN TV OS</string>
-    <string name="os_version">V1.0.0</string>
+    <string name="app_name">IMRAN SMART TV</string>
+    <string name="os_name">IMRAN SMART TV</string>
+    <string name="os_version">V2.0.0</string>
     <string name="nav_home">Utama</string>
-    <string name="nav_library">Pustaka Aplikasi</string>
+    <string name="nav_library">App Library 2.0</string>
+    <string name="nav_personalization">Personalization</string>
     <string name="nav_ai">IMRAN AI</string>
     <string name="nav_settings">Tetapan</string>
 </resources>
