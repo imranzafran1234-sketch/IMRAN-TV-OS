@@ -421,14 +421,8 @@ export default function App() {
           >
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-center gap-4">
-                <div
-                  className="h-14 w-14 rounded-2xl flex items-center justify-center shrink-0"
-                  style={{
-                    backgroundColor: `${launchedApp.accentHex}24`,
-                    color: launchedApp.accentHex,
-                  }}
-                >
-                  <AppIcon iconKey={launchedApp.iconKey} className="h-7 w-7" />
+                <div className="h-14 w-14 rounded-2xl overflow-hidden shadow-lg ring-1 ring-white/15 shrink-0">
+                  <AppIcon appId={launchedApp.id} iconKey={launchedApp.iconKey} className="h-14 w-14" />
                 </div>
                 <div>
                   <h2 className="text-xl font-bold text-white" style={{ fontFamily: "var(--font-display)" }}>

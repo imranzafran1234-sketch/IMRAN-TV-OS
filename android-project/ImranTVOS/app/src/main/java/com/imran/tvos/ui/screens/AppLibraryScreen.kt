@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.imran.tvos.data.model.AppSettings
 import com.imran.tvos.data.model.TvApp
+import com.imran.tvos.ui.components.AppLogoIcon
 import com.imran.tvos.ui.components.TvFocusCard
 import com.imran.tvos.ui.theme.LocalImranPalette
 
@@ -123,22 +124,32 @@ fun AppLibraryScreen(
                         playSound = settings.navigationSoundsEnabled,
                         modifier = Modifier.height(112.dp)
                     ) {
-                        Column(
+                        Row(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(18.dp),
-                            verticalArrangement = Arrangement.SpaceBetween
+                                .padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
-                            Text(
-                                text = if (app.isLeanback) "Leanback TV" else "Standard",
-                                color = palette.accent,
-                                fontSize = 11.sp
+                            AppLogoIcon(
+                                drawable = app.icon,
+                                label = app.label,
+                                size = 50.dp,
+                                cornerRadius = 13.dp
                             )
-                            Column {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    text = if (app.isLeanback) "Leanback TV" else "Standard",
+                                    color = palette.accent,
+                                    fontSize = 11.sp
+                                )
                                 Text(
                                     text = app.label,
                                     color = palette.textPrimary,
-                                    fontSize = 18.sp,
+                                    fontSize = 17.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis

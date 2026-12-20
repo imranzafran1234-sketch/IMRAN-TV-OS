@@ -157,14 +157,8 @@ export function AppLibraryView({
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
-                  <div
-                    className="h-12 w-12 rounded-xl flex items-center justify-center shrink-0"
-                    style={{
-                      backgroundColor: `${app.accentHex}22`,
-                      color: app.accentHex,
-                    }}
-                  >
-                    <AppIcon iconKey={app.iconKey} className="h-6 w-6" />
+                  <div className="h-12 w-12 rounded-xl overflow-hidden shadow-md ring-1 ring-white/10 shrink-0">
+                    <AppIcon appId={app.id} iconKey={app.iconKey} className="h-12 w-12" />
                   </div>
                   <div className="text-right text-[11px] text-slate-400 leading-snug tabular-nums">
                     <div>{app.isLeanback ? "Leanback TV" : "Standard"}</div>

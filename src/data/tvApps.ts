@@ -78,6 +78,7 @@ export const TV_APPS_CATALOG: TvAppItem[] = [
     accentHex: "#38bdf8",
     iconKey: "hard-drive",
     isLeanback: true,
+    recommended: true,
     defaultUsage: 9,
   },
   {
@@ -112,6 +113,7 @@ export const TV_APPS_CATALOG: TvAppItem[] = [
     accentHex: "#3b82f6",
     iconKey: "tv",
     isLeanback: true,
+    recommended: true,
     defaultUsage: 5,
   },
   {
@@ -134,6 +136,7 @@ export const TV_APPS_CATALOG: TvAppItem[] = [
     accentHex: "#eab308",
     iconKey: "layers",
     isLeanback: true,
+    recommended: true,
     defaultUsage: 3,
   },
   {

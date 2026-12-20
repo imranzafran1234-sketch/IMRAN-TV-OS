@@ -212,6 +212,44 @@ body,
   animation: none;
 }
 
+/* Slow rightward-moving animation for large top recommended apps rail */
+@keyframes imranMarqueeRight {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0%, 0, 0);
+  }
+}
+
+.marquee-track-right {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: imranMarqueeRight 46s linear infinite;
+}
+
+.marquee-viewport:hover .marquee-track-right,
+.marquee-viewport:focus-within .marquee-track-right {
+  animation-play-state: paused;
+}
+
+.motion-minimal .marquee-track-right {
+  animation-duration: 72s;
+}
+
+.motion-none .marquee-track-right {
+  animation: none;
+  transform: translate3d(0, 0, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track-right {
+    animation: none !important;
+    transform: translate3d(0, 0, 0) !important;
+  }
+}
+
 /* Clean scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
