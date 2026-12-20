@@ -92,8 +92,8 @@ export function HomeView({
         </div>
 
         <div className="marquee-viewport relative w-full overflow-hidden rounded-3xl py-1">
-          <div className="pointer-events-none absolute inset-y-0 left-0 w-10 md:w-16 z-10 bg-gradient-to-r from-[#03060D] to-transparent" />
-          <div className="pointer-events-none absolute inset-y-0 right-0 w-10 md:w-16 z-10 bg-gradient-to-l from-[#03060D] to-transparent" />
+          <div className="pointer-events-none absolute inset-y-0 left-0 w-8 md:w-12 z-10 bg-gradient-to-r from-[#040616]/22 to-transparent" />
+          <div className="pointer-events-none absolute inset-y-0 right-0 w-8 md:w-12 z-10 bg-gradient-to-l from-[#040616]/22 to-transparent" />
 
           <div className="marquee-track-right">
             {[0, 1].map((dupIdx) => (

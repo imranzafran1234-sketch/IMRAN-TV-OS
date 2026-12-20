@@ -1,14 +1,20 @@
 package com.imran.tvos
 
 import android.os.Bundle
+import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -34,6 +40,8 @@ import com.imran.tvos.ui.screens.SettingsScreen
 import com.imran.tvos.ui.screens.SystemScreen
 import com.imran.tvos.ui.theme.ImranTheme
 import com.imran.tvos.ui.theme.LocalImranPalette
+import com.imran.tvos.ui.utils.TvNavDirection
+import com.imran.tvos.ui.utils.TvSoundEffects
 import com.imran.tvos.ui.viewmodel.HomeViewModel
 import java.util.Calendar
 
@@ -69,6 +77,11 @@ class MainActivity : ComponentActivity() {
                 if (settings.showBootAnimation && settings.personalization.startupCinematic) "boot" else "home"
             }
 
+            // Segerakkan tetapan bunyi navigasi dengan penjana bunyi Smart TV
+            LaunchedEffect(settings.navigationSoundsEnabled) {
+                TvSoundEffects.enabled = settings.navigationSoundsEnabled
+            }
+
             // Auto Theme Scheduler berdasarkan waktu tempatan peranti
             LaunchedEffect(settings.personalization.autoScheduleEnabled) {
                 val p = settings.personalization
@@ -96,6 +109,26 @@ class MainActivity : ComponentActivity() {
                         .fillMaxSize()
                         .background(palette.background)
                 ) {
+                    // Latar belakang rasmi: gunung biru-ungu & langit bintang pekat
+                    Image(
+                        painter = painterResource(id = R.drawable.imran_mountain_stars_bg),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    colors = listOf(
+                                        Color(0x2602040E),
+                                        Color.Transparent,
+                                        Color(0x3802040E)
+                                    )
+                                )
+                            )
+                    )
                     NavHost(
                         navController = navController,
                         startDestination = startDestination
@@ -232,6 +265,18 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+            when (event.keyCode) {
+                KeyEvent.KEYCODE_DPAD_LEFT -> TvSoundEffects.playMove(TvNavDirection.LEFT, window.decorView)
+                KeyEvent.KEYCODE_DPAD_RIGHT -> TvSoundEffects.playMove(TvNavDirection.RIGHT, window.decorView)
+                KeyEvent.KEYCODE_DPAD_UP -> TvSoundEffects.playMove(TvNavDirection.UP, window.decorView)
+                KeyEvent.KEYCODE_DPAD_DOWN -> TvSoundEffects.playMove(TvNavDirection.DOWN, window.decorView)
+            }
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

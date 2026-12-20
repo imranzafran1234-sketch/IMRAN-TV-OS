@@ -211,31 +211,21 @@ export function PersonalizationView({
 
   return (
     <div className="screen-enter relative w-full min-h-[calc(100vh-88px)] overflow-hidden">
-      {/* Permanent Identity Backdrop: Luxury Living Room with Neon Smart TV */}
+      {/* Wallpaper dalaman aktif (default: Gunung Bintang Ungu tepat milik pengguna) */}
       <div className="pointer-events-none fixed inset-0 z-0">
         <img
-          src={MEDIA_ASSETS.personalizationRoom}
-          alt=""
-          aria-hidden="true"
+          src={activeWallpaperSrc}
+          alt="Wallpaper IMRAN SMART TV"
           referrerPolicy="no-referrer"
-          className="h-full w-full object-cover"
+          className="h-full w-full object-cover opacity-100"
         />
         <div
           className="absolute inset-0"
           style={{
             background:
-              "linear-gradient(180deg, rgba(2,5,14,0.84) 0%, rgba(4,9,24,0.68) 45%, rgba(2,4,12,0.92) 100%)",
+              "linear-gradient(180deg, rgba(2,4,14,0.22) 0%, rgba(2,4,14,0.0) 45%, rgba(2,4,14,0.28) 100%)",
           }}
         />
-        {draft.ambientLighting && (
-          <div
-            className="absolute inset-0 transition-opacity duration-500"
-            style={{
-              opacity: draft.ambientIntensity / 220,
-              background: `radial-gradient(ellipse 55% 42% at 50% 44%, ${draft.glowColor}, transparent 74%)`,
-            }}
-          />
-        )}
       </div>
 
       {/* Foreground Glassmorphism Layout */}

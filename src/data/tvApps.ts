@@ -1,7 +1,8 @@
 import type { ImranSettings, MediaLibraryItem, PersonalizationConfig, TvAppItem } from "../types/tvos";
 
 export const MEDIA_ASSETS = {
-  wallpaper: "/src/assets/images/imran_tv_navy_backdrop_1797735521225.jpg",
+  wallpaper: "/assets/aistudio/file_00000000c074821184ade9a7ba7b1d36_8005b740.png",
+  cyberNavyClassic: "/src/assets/images/imran_tv_navy_backdrop_1797735521225.jpg",
   personalizationRoom: "/src/assets/images/imran_personalization_room_1797744387467.jpg",
   aiOrb: "/src/assets/images/imran_ai_orb_1797734380445.jpg",
   mediaShowcase: "/src/assets/images/imran_media_showcase_1797735522741.jpg",
@@ -27,7 +28,7 @@ export const DEFAULT_PERSONALIZATION: PersonalizationConfig = {
   accentColor: "#22d3ee",
   glowColor: "#818cf8",
   interfaceStyle: "glassmorphism",
-  wallpaperId: "cyber-navy",
+  wallpaperId: "mountain-stars",
   customWallpaperUrl: null,
   animatedWallpaper: true,
   animationSpeed: "sederhana",
@@ -52,7 +53,8 @@ export const DEFAULT_PERSONALIZATION: PersonalizationConfig = {
 };
 
 export const BUILTIN_WALLPAPERS: Array<{ id: string; label: string; src: string; note: string }> = [
-  { id: "cyber-navy", label: "Cyber Navy", src: MEDIA_ASSETS.wallpaper, note: "Latar OLED biru navy gelap" },
+  { id: "mountain-stars", label: "Gunung Bintang Ungu", src: MEDIA_ASSETS.wallpaper, note: "Gunung biru & ungu dengan langit berbintang pekat" },
+  { id: "cyber-navy", label: "Cyber Navy", src: MEDIA_ASSETS.cyberNavyClassic, note: "Latar OLED biru navy gelap klasik" },
   { id: "luxury-room", label: "Ruang TV Premium", src: MEDIA_ASSETS.personalizationRoom, note: "Ruang tamu moden dengan TV neon" },
   { id: "ai-orb", label: "Adaptive AI Horizon", src: MEDIA_ASSETS.aiOrb, note: "Cahaya sian & ungu futuristik" },
   { id: "media-night", label: "Pawagam Malam", src: MEDIA_ASSETS.mediaShowcase, note: "Nuansa filem ruang tamu" },

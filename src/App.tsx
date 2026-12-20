@@ -31,7 +31,7 @@ import type {
   TvAppItem,
   UserThemeProfile,
 } from "./types/tvos";
-import { type NavDirection, playConfirmTone, playNavMove } from "./utils/sound";
+import { type NavDirection, playConfirmTone, playNavMove, unlockNavAudio } from "./utils/sound";
 
 const SETTINGS_KEY = "imran_tvos_settings_v1";
 const USAGE_KEY = "imran_tvos_usage_v1";
@@ -60,11 +60,20 @@ function loadSettings(): ImranSettings {
   }
 }
 
+const MOUNTAIN_WP_FLAG = "imran_smarttv_mountain_wp_applied_v1";
+
 function loadPersonalization(): PersonalizationConfig {
   try {
     const raw = window.localStorage.getItem(PERSONALIZATION_KEY);
-    if (!raw) return DEFAULT_PERSONALIZATION;
-    return { ...DEFAULT_PERSONALIZATION, ...(JSON.parse(raw) as Partial<PersonalizationConfig>) };
+    const parsed = raw
+      ? { ...DEFAULT_PERSONALIZATION, ...(JSON.parse(raw) as Partial<PersonalizationConfig>) }
+      : DEFAULT_PERSONALIZATION;
+
+    if (!window.localStorage.getItem(MOUNTAIN_WP_FLAG)) {
+      window.localStorage.setItem(MOUNTAIN_WP_FLAG, "1");
+      return { ...parsed, wallpaperId: "mountain-stars", customWallpaperUrl: null };
+    }
+    return parsed;
   } catch {
     return DEFAULT_PERSONALIZATION;
   }
@@ -189,6 +198,30 @@ export default function App() {
       window.removeEventListener("offline", off);
     };
   }, []);
+
+  // Buka kunci audio pada interaksi pertama & mainkan bunyi lembut apabila fokus berpindah ke mana-mana kad/butang
+  useEffect(() => {
+    const onUnlock = () => unlockNavAudio();
+    const onFocusIn = (e: FocusEvent) => {
+      if (!settings.navSounds) return;
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      if (target.tagName === "INPUT" || target.tagName === "TEXTAREA") return;
+      if (target.tagName === "BUTTON" || target.classList.contains("tv-card")) {
+        playNavMove(true, "right");
+      }
+    };
+    window.addEventListener("pointerdown", onUnlock, { passive: true });
+    window.addEventListener("keydown", onUnlock, { passive: true });
+    window.addEventListener("touchstart", onUnlock, { passive: true });
+    window.addEventListener("focusin", onFocusIn);
+    return () => {
+      window.removeEventListener("pointerdown", onUnlock);
+      window.removeEventListener("keydown", onUnlock);
+      window.removeEventListener("touchstart", onUnlock);
+      window.removeEventListener("focusin", onFocusIn);
+    };
+  }, [settings.navSounds]);
 
   useEffect(() => {
     try {
@@ -511,37 +544,24 @@ export default function App() {
         ? "motion-minimal"
         : "";
 
-  const ambientOpacity = personalization.ambientLighting
-    ? Math.max(0.08, Math.min(0.65, (personalization.ambientIntensity / 100) * 0.55))
-    : 0;
-
   return (
     <div className={`relative min-h-screen bg-[#03060D] text-[#F1F5F9] overflow-x-hidden ${motionClass}`}>
-      {/* Deep navy Smart TV OS atmospheric backdrop (hidden on Personalization which uses its own fixed living-room TV photo) */}
+      {/* Exact user-provided starry purple & blue mountain wallpaper (full clarity, zero blur) */}
       <div className="pointer-events-none fixed inset-0 z-0">
         <img
           src={activeWallpaper}
           alt=""
           aria-hidden="true"
           referrerPolicy="no-referrer"
-          className="h-full w-full object-cover opacity-75"
+          className="h-full w-full object-cover opacity-100"
         />
         <div
           className="absolute inset-0"
           style={{
             background:
-              "linear-gradient(180deg, rgba(3,6,13,0.68) 0%, rgba(5,10,22,0.52) 48%, rgba(3,6,13,0.92) 100%)",
+              "linear-gradient(180deg, rgba(2,4,14,0.16) 0%, rgba(2,4,14,0.0) 45%, rgba(2,4,14,0.22) 100%)",
           }}
         />
-        {personalization.ambientLighting && (
-          <div
-            className="absolute inset-0 transition-opacity duration-500"
-            style={{
-              opacity: ambientOpacity,
-              background: `radial-gradient(circle at 22% 18%, ${personalization.primaryColor}44, transparent 48%), radial-gradient(circle at 80% 82%, ${personalization.glowColor}44, transparent 50%)`,
-            }}
-          />
-        )}
       </div>
 
       {/* IMRAN SMART TV Cinematic Startup Animation */}

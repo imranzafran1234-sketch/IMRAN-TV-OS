@@ -1,6 +1,5 @@
 package com.imran.tvos.ui.components
 
-import android.view.SoundEffectConstants
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -32,6 +31,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.imran.tvos.data.model.AnimationLevel
 import com.imran.tvos.ui.theme.LocalImranPalette
+import com.imran.tvos.ui.utils.TvNavDirection
+import com.imran.tvos.ui.utils.TvSoundEffects
 
 /**
  * Kad TV boleh fokus untuk alat kawalan jauh (D-pad + OK/Enter).
@@ -56,7 +57,7 @@ fun TvFocusCard(
     // Mainkan bunyi apabila fokus berpindah masuk ke kad/bahagian ini
     LaunchedEffect(isFocused) {
         if (isFocused && !wasFocused && playSound) {
-            view.playSoundEffect(SoundEffectConstants.NAVIGATION_DOWN)
+            TvSoundEffects.playMove(TvNavDirection.RIGHT, view)
         }
         wasFocused = isFocused
     }
@@ -89,17 +90,17 @@ fun TvFocusCard(
             .onPreviewKeyEvent { event ->
                 if (event.type == KeyEventType.KeyDown && playSound) {
                     when (event.key) {
-                        Key.DirectionLeft -> view.playSoundEffect(SoundEffectConstants.NAVIGATION_LEFT)
-                        Key.DirectionRight -> view.playSoundEffect(SoundEffectConstants.NAVIGATION_RIGHT)
-                        Key.DirectionUp -> view.playSoundEffect(SoundEffectConstants.NAVIGATION_UP)
-                        Key.DirectionDown -> view.playSoundEffect(SoundEffectConstants.NAVIGATION_DOWN)
+                        Key.DirectionLeft -> TvSoundEffects.playMove(TvNavDirection.LEFT, view)
+                        Key.DirectionRight -> TvSoundEffects.playMove(TvNavDirection.RIGHT, view)
+                        Key.DirectionUp -> TvSoundEffects.playMove(TvNavDirection.UP, view)
+                        Key.DirectionDown -> TvSoundEffects.playMove(TvNavDirection.DOWN, view)
                         else -> Unit
                     }
                 }
                 if (event.type == KeyEventType.KeyUp &&
                     (event.key == Key.DirectionCenter || event.key == Key.Enter || event.key == Key.NumPadEnter)
                 ) {
-                    if (playSound) view.playSoundEffect(SoundEffectConstants.CLICK)
+                    if (playSound) TvSoundEffects.playMove(TvNavDirection.CONFIRM, view)
                     onClick()
                     true
                 } else {
@@ -107,7 +108,7 @@ fun TvFocusCard(
                 }
             }
             .clickable(interactionSource = interactionSource, indication = null) {
-                if (playSound) view.playSoundEffect(SoundEffectConstants.CLICK)
+                if (playSound) TvSoundEffects.playMove(TvNavDirection.CONFIRM, view)
                 onClick()
             }
     ) {

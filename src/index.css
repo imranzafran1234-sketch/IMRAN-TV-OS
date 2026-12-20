@@ -17,8 +17,8 @@
   --tv-accent-gradient: linear-gradient(135deg, #38bdf8 0%, #22d3ee 52%, #818cf8 100%);
   --tv-bg: #03060d;
   --tv-navy: #070e1c;
-  --tv-glass: rgba(10, 17, 32, 0.72);
-  --tv-glass-hover: rgba(15, 25, 46, 0.84);
+  --tv-glass: rgba(6, 10, 26, 0.56);
+  --tv-glass-hover: rgba(12, 18, 42, 0.7);
   --tv-surface: #091020;
   --tv-surface-elevated: #0f192e;
   --tv-border: rgba(148, 163, 184, 0.14);
@@ -135,12 +135,10 @@ body,
   letter-spacing: 0.01em;
 }
 
-/* Subtle glass panel for next-gen Smart TV OS */
+/* Crisp translucent panel without blurring the starry mountain wallpaper */
 .tv-glass {
   background-color: var(--tv-glass);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid var(--tv-border);
+  border: 1px solid rgba(196, 181, 253, 0.22);
 }
 
 /* TV D-pad focusable card (compositor-only lightweight transitions for TX6 Mali-T720) */
@@ -151,8 +149,6 @@ body,
     box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
     background-color 180ms cubic-bezier(0.16, 1, 0.3, 1);
   border: 1.5px solid var(--tv-border);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
   will-change: transform;
 }
 

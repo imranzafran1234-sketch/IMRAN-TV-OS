@@ -77,7 +77,7 @@ data class PersonalizationSettings(
     val accentColorHex: String = "#22D3EE",
     val glowColorHex: String = "#818CF8",
     val interfaceStyle: InterfaceStyle = InterfaceStyle.GLASSMORPHISM,
-    val wallpaperId: String = "cyber-navy",
+    val wallpaperId: String = "mountain-stars",
     val customWallpaperUri: String = "",
     val animatedWallpaper: Boolean = true,
     val pageTransitions: Boolean = true,

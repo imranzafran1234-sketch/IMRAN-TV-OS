@@ -139,24 +139,29 @@ fun PersonalizationScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // GAMBAR LATAR TETAP: Ruang tamu mewah dengan televisyen besar futuristik
+        // Wallpaper dalaman aktif (default: Gunung Bintang Ungu tepat milik pengguna)
+        val bgResId = if (draft.wallpaperId == "luxury-room") {
+            R.drawable.imran_personalization_room
+        } else {
+            R.drawable.imran_mountain_stars_bg
+        }
         Image(
-            painter = painterResource(id = R.drawable.imran_personalization_room),
-            contentDescription = "Ruang tamu premium IMRAN PERSONALIZATION",
+            painter = painterResource(id = bgResId),
+            contentDescription = "Wallpaper IMRAN SMART TV",
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
         )
 
-        // Overlay gelap + cahaya neon biru & ungu lembut
+        // Lapisan ringan supaya gambar gunung & bintang kekal jelas dan tajam
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
                         colors = listOf(
-                            Color(0xD903060E),
-                            Color(0xB8050A1A),
-                            Color(0xE802050D)
+                            Color(0x4002040E),
+                            Color(0x18040614),
+                            Color(0x6602040E)
                         )
                     )
                 )
@@ -329,7 +334,11 @@ fun PersonalizationScreen(
                             StudioSection.WALLPAPER -> {
                                 Text("Pilih wallpaper terbina dalam atau daripada galeri peranti:", color = palette.textSecondary, fontSize = 13.sp)
                                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    listOf("cyber-navy" to "Cyber Navy", "luxury-room" to "Ruang TV Premium", "aurora-dark" to "Aurora OLED").forEach { (id, label) ->
+                                    listOf(
+                                        "mountain-stars" to "Gunung Bintang",
+                                        "cyber-navy" to "Cyber Navy",
+                                        "luxury-room" to "Ruang TV Premium"
+                                    ).forEach { (id, label) ->
                                         OptionChip(label, draft.wallpaperId == id, settings) {
                                             draft = draft.copy(wallpaperId = id, customWallpaperUri = "")
                                         }
