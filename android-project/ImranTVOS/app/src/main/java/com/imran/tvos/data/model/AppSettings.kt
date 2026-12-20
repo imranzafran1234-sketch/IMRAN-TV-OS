@@ -115,12 +115,12 @@ data class AppSettings(
     val navigationSoundsEnabled: Boolean = true,
     val showSystemInfoBar: Boolean = true,
     val showBootAnimation: Boolean = true,
-    val aiProviderName: String = "Proksi Pelayan (Boleh Ditukar)",
+    val aiProviderName: String = "Apl Pembantu Digital Android TV",
     val aiVoiceEnabled: Boolean = true,
     val customAiPackageName: String = "",
     val customAiAppLabel: String = "",
     val autoLaunchCustomAi: Boolean = false,
-    val useSystemDigitalAssistant: Boolean = false,
+    val useSystemDigitalAssistant: Boolean = true,
     val forceBootLaunch: Boolean = true,
     val personalization: PersonalizationSettings = PersonalizationSettings()
 )

@@ -98,6 +98,20 @@ export function ImranAiView({
     });
     setInput("");
     setError(null);
+
+    if (settings.customAiAppId || settings.useSystemDigitalAssistant) {
+      const targetName = settings.customAiAppId
+        ? customAiLabel || selectedCustomApp?.name || "Aplikasi AI Pilihan"
+        : "Apl Pembantu Digital Android TV";
+      onAddMessage({
+        id: `a-${Date.now()}`,
+        role: "assistant",
+        text: `Mesej anda telah disediakan untuk dihantar terus ke ${targetName}. Pada APK Tanix TX6 (Android 9), mesej dihantar automatik melalui ACTION_SEND / ACTION_ASSIST tanpa memerlukan alamat pelayan lokal.`,
+        timestamp: new Date().toLocaleTimeString("ms-MY", { hour: "2-digit", minute: "2-digit" }),
+      });
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -190,13 +204,19 @@ export function ImranAiView({
         <div>
           <div className="flex items-center gap-2 text-xs font-medium mb-1" style={{ color: "var(--tv-accent)" }}>
             <Sparkles className="h-4 w-4" />
-            <span>{providerLabel}</span>
+            <span>
+              {settings.customAiAppId
+                ? `Sambung Terus: ${customAiLabel}`
+                : settings.useSystemDigitalAssistant
+                  ? "Sambung Terus: Apl Pembantu Digital Android TV"
+                  : providerLabel}
+            </span>
           </div>
           <h1 className="text-2xl md:text-3xl font-bold text-white" style={{ fontFamily: "var(--font-display)" }}>
             IMRAN AI
           </h1>
           <p className="text-xs text-slate-400 mt-1">
-            Tiada API Key disimpan dalam kod aplikasi · Semua permintaan dihantar melalui pelayan proksi selamat.
+            Terus bersambung ke aplikasi AI pilihan anda atau Apl Pembantu Digital Android TV — tiada alamat pelayan lokal diperlukan.
           </p>
         </div>
 

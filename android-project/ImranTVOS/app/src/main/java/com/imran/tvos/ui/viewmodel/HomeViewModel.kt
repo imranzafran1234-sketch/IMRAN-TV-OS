@@ -83,7 +83,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         listOf(
             ChatMessage(
                 isUser = false,
-                text = "Selamat datang ke IMRAN AI pada IMRAN SMART TV V2. Taip soalan anda atau tekan ikon mikrofon jika peranti menyokong input suara."
+                text = "Selamat datang ke IMRAN AI. Taip atau sebut soalan anda — ia akan terus disambung ke aplikasi AI pilihan anda atau Apl Pembantu Digital Android TV tanpa perlu alamat pelayan lokal."
             )
         )
     )
@@ -157,20 +157,73 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         val clean = text.trim()
         if (clean.isBlank() || _aiLoading.value) return
 
-        val history = _chatMessages.value.map { msg ->
-            (if (msg.isUser) "user" else "assistant") to msg.text
-        }
         _chatMessages.value = _chatMessages.value + ChatMessage(isUser = true, text = clean)
         _aiError.value = null
         _aiLoading.value = true
 
+        val app = getApplication<Application>()
+        val currentSettings = settings.value
+
         viewModelScope.launch {
+            // 1. Jika pengguna memilih aplikasi AI sendiri, hantar mesej terus ke aplikasi itu
+            if (currentSettings.customAiPackageName.isNotBlank()) {
+                val label = currentSettings.customAiAppLabel.ifBlank { currentSettings.customAiPackageName }
+                val sent = com.imran.tvos.data.repository.DigitalAssistantHelper.sendMessageToApp(
+                    app,
+                    currentSettings.customAiPackageName,
+                    clean
+                )
+                if (sent) {
+                    _chatMessages.value = _chatMessages.value + ChatMessage(
+                        isUser = false,
+                        text = "Mesej dihantar terus ke aplikasi AI pilihan anda: $label (juga disalin ke papan keratan)."
+                    )
+                } else {
+                    _aiError.value = "Tidak dapat membuka aplikasi AI '$label'. Sila semak dalam Tetapan."
+                }
+                _aiLoading.value = false
+                return@launch
+            }
+
+            // 2. Secara lalai (atau jika mod Pembantu Digital aktif), terus sambung ke Apl Pembantu Digital Android TV
+            val hasProxyServer = (aiProvider as? ProxyBackendAiProvider)?.hasConfiguredServer() == true
+            if (currentSettings.useSystemDigitalAssistant || !hasProxyServer) {
+                com.imran.tvos.data.repository.DigitalAssistantHelper.sendMessageToAssistant(app, clean)
+                    .onSuccess { targetLabel ->
+                        _chatMessages.value = _chatMessages.value + ChatMessage(
+                            isUser = false,
+                            text = "Disambung terus ke $targetLabel — mesej anda telah dihantar (dan disalin ke papan keratan)."
+                        )
+                    }
+                    .onFailure { err ->
+                        _chatMessages.value = _chatMessages.value + ChatMessage(
+                            isUser = false,
+                            text = err.message ?: "Sila tetapkan Apl Pembantu Digital dalam Tetapan Android TV."
+                        )
+                    }
+                _aiLoading.value = false
+                return@launch
+            }
+
+            // 3. Sandaran proksi jika alamat pelayan benar-benar dikonfigurasi
+            val history = _chatMessages.value.map { msg ->
+                (if (msg.isUser) "user" else "assistant") to msg.text
+            }
             aiProvider.sendMessage(clean, history)
                 .onSuccess { reply ->
                     _chatMessages.value = _chatMessages.value + ChatMessage(isUser = false, text = reply)
                 }
-                .onFailure { err ->
-                    _aiError.value = err.message ?: "Gagal menghubungi IMRAN AI."
+                .onFailure {
+                    com.imran.tvos.data.repository.DigitalAssistantHelper.sendMessageToAssistant(app, clean)
+                        .onSuccess { targetLabel ->
+                            _chatMessages.value = _chatMessages.value + ChatMessage(
+                                isUser = false,
+                                text = "Disambung terus ke $targetLabel."
+                            )
+                        }
+                        .onFailure { err ->
+                            _aiError.value = err.message ?: "Gagal menghubungi Apl Pembantu Digital."
+                        }
                 }
             _aiLoading.value = false
         }

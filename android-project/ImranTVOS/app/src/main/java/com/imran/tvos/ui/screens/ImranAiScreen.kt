@@ -127,7 +127,7 @@ fun ImranAiScreen(
                 Column {
                     Text("IMRAN AI", color = palette.textPrimary, fontSize = 26.sp, fontWeight = FontWeight.Bold)
                     Text(
-                        text = "Antara muka perbualan TV · Boleh disambung terus ke aplikasi AI ciptaan anda",
+                        text = "Terus bersambung ke aplikasi AI pilihan / Apl Pembantu Digital Android TV (tiada alamat pelayan diperlukan)",
                         color = palette.textSecondary,
                         fontSize = 13.sp
                     )

@@ -271,7 +271,7 @@ export function SettingsView({ settings, apps, onChange, onReset, onReplayBoot, 
             )}
 
             <p className="text-xs text-slate-500 leading-relaxed">
-              Seni bina modular (<span className="text-slate-300">AiProvider.kt</span> &amp; <span className="text-slate-300">/api/ai/chat</span>) dikekalkan tanpa menyimpan API Key dalam kod aplikasi.
+              Tiada alamat pelayan lokal diperlukan — mesej terus dihantar ke aplikasi AI pilihan anda atau Apl Pembantu Digital Android TV.
             </p>
           </div>
         </aside>

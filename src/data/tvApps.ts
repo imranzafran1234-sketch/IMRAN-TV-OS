@@ -71,7 +71,7 @@ export const DEFAULT_SETTINGS: ImranSettings = {
   customAiAppId: null,
   customAiAppLabel: null,
   autoLaunchCustomAi: false,
-  useSystemDigitalAssistant: false,
+  useSystemDigitalAssistant: true,
   forceBootLaunch: true,
 };
 

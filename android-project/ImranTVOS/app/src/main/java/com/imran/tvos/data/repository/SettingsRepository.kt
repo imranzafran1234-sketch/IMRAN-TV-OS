@@ -117,7 +117,7 @@ class SettingsRepository(private val context: Context) {
             customAiPackageName = prefs[Keys.CUSTOM_AI_PKG] ?: "",
             customAiAppLabel = prefs[Keys.CUSTOM_AI_LABEL] ?: "",
             autoLaunchCustomAi = prefs[Keys.AUTO_LAUNCH_CUSTOM_AI] ?: false,
-            useSystemDigitalAssistant = prefs[Keys.USE_SYSTEM_ASSISTANT] ?: false,
+            useSystemDigitalAssistant = prefs[Keys.USE_SYSTEM_ASSISTANT] ?: true,
             forceBootLaunch = prefs[Keys.FORCE_BOOT_LAUNCH] ?: true,
             personalization = p
         )
