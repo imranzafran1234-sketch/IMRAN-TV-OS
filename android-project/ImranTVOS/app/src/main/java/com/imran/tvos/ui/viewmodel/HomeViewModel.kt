@@ -194,6 +194,64 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     fun setShowBootAnimation(enabled: Boolean) = viewModelScope.launch { settingsRepo.setShowBootAnimation(enabled) }
     fun setAiVoiceEnabled(enabled: Boolean) = viewModelScope.launch { settingsRepo.setAiVoiceEnabled(enabled) }
 
+    fun setCustomAiApp(packageName: String, label: String) {
+        viewModelScope.launch {
+            settingsRepo.setCustomAiApp(packageName, label)
+            _statusBanner.value = "Aplikasi AI '$label' telah ditetapkan."
+        }
+    }
+
+    fun clearCustomAiApp() {
+        viewModelScope.launch {
+            settingsRepo.clearCustomAiApp()
+            _statusBanner.value = "Kembali menggunakan IMRAN AI terbina dalam."
+        }
+    }
+
+    fun setAutoLaunchCustomAi(enabled: Boolean) {
+        viewModelScope.launch { settingsRepo.setAutoLaunchCustomAi(enabled) }
+    }
+
+    fun setUseSystemDigitalAssistant(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepo.setUseSystemDigitalAssistant(enabled)
+            _statusBanner.value = if (enabled) {
+                "Mod Apl Pembantu Digital Android TV diaktifkan."
+            } else {
+                "Mod Apl Pembantu Digital dinyahaktifkan."
+            }
+        }
+    }
+
+    fun openDigitalAssistantSettings() {
+        val opened = com.imran.tvos.data.repository.DigitalAssistantHelper.openDigitalAssistantSettings(getApplication())
+        if (!opened) {
+            _statusBanner.value = "Tetapan Apl Pembantu Digital tidak tersedia pada peranti ini."
+        }
+    }
+
+    fun launchDigitalAssistant() {
+        val ok = com.imran.tvos.data.repository.DigitalAssistantHelper.launchDigitalAssistant(getApplication())
+        if (!ok) {
+            _statusBanner.value = "Tiada Apl Pembantu Digital ditetapkan dalam Tetapan Android TV."
+        }
+    }
+
+    fun setForceBootLaunch(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepo.setForceBootLaunch(enabled)
+            _statusBanner.value = if (enabled) {
+                "Paksa masuk semasa TV dihidupkan (offline/online) diaktifkan."
+            } else {
+                "Paksa masuk semasa boot dinyahaktifkan."
+            }
+        }
+    }
+
+    fun showBanner(message: String) {
+        _statusBanner.value = message
+    }
+
     fun applyPersonalization(theme: ImranThemePreset, p: PersonalizationSettings) {
         viewModelScope.launch {
             settingsRepo.savePersonalization(theme, p)

@@ -11,15 +11,17 @@ interface TopBarProps {
 }
 
 const NAV_ITEMS: Array<{ id: ScreenId; label: string }> = [
-  { id: "home", label: "Utama" },
-  { id: "ai", label: "IMRAN AI" },
-  { id: "library", label: "Aplikasi 2.0" },
-  { id: "media", label: "Media" },
-  { id: "control", label: "Kawalan" },
-  { id: "personalization", label: "Personalization" },
-  { id: "system", label: "Sistem" },
-  { id: "apk", label: "Muat Turun APK" },
-  { id: "settings", label: "Tetapan" },
+  { id: "home", label: "Home" },
+  { id: "library", label: "Apps" },
+  { id: "live", label: "Live TV" },
+  { id: "movies", label: "Movies" },
+  { id: "series", label: "Series" },
+  { id: "games", label: "Games" },
+  { id: "music", label: "Music" },
+  { id: "tools", label: "Utiliti" },
+  { id: "input", label: "Input / HDMI" },
+  { id: "ai", label: "AI" },
+  { id: "settings", label: "Settings" },
 ];
 
 export function TopBar({ activeScreen, showSystemInfo, onNavigate, onReplayBoot }: TopBarProps) {

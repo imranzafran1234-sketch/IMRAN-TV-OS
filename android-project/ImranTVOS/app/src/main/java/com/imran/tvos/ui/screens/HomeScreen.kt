@@ -1,6 +1,7 @@
 package com.imran.tvos.ui.screens
 
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -45,7 +46,9 @@ fun HomeScreen(
     onOpenMedia: () -> Unit,
     onOpenControl: () -> Unit,
     onOpenPersonalization: () -> Unit,
-    onOpenSystem: () -> Unit
+    onOpenSystem: () -> Unit,
+    onOpenCategory: (String) -> Unit,
+    onOpenTools: () -> Unit
 ) {
     val palette = LocalImranPalette.current
     val recommendedApps = apps.filter { it.isLeanback }.ifEmpty { apps }.take(8)
@@ -76,6 +79,44 @@ fun HomeScreen(
 
     Column(modifier = Modifier.fillMaxSize()) {
         TopStatusBar(showSystemInfo = settings.showSystemInfoBar)
+
+        // Bar Kategori Smart TV: Home · Apps · Live TV · Movies · Series · Games · Music · Utiliti · Input / HDMI · Settings
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 40.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            listOf(
+                "Home" to { },
+                "Apps" to onOpenLibrary,
+                "Live TV" to { onOpenCategory("live") },
+                "Movies" to { onOpenCategory("movies") },
+                "Series" to { onOpenCategory("series") },
+                "Games" to { onOpenCategory("games") },
+                "Music" to { onOpenCategory("music") },
+                "Utiliti" to onOpenTools,
+                "Input / HDMI" to { onOpenCategory("input") },
+                "Settings" to onOpenSettings
+            ).forEachIndexed { idx, (label, action) ->
+                TvFocusCard(
+                    onClick = action,
+                    animationLevel = settings.animationLevel,
+                    playSound = settings.navigationSoundsEnabled,
+                    cornerRadius = 10.dp
+                ) {
+                    Text(
+                        text = label,
+                        color = if (idx == 0) palette.accent else palette.textPrimary,
+                        fontSize = 13.sp,
+                        fontWeight = if (idx == 0) FontWeight.Bold else FontWeight.Medium,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    )
+                }
+            }
+        }
 
         Column(
             modifier = Modifier

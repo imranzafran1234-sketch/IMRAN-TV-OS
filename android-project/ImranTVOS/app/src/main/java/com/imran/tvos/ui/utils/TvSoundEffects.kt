@@ -3,24 +3,23 @@ package com.imran.tvos.ui.utils
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
-import android.os.Handler
-import android.os.Looper
 import android.view.SoundEffectConstants
 import android.view.View
 import kotlin.math.PI
 import kotlin.math.sin
 
 enum class TvNavDirection(val startHz: Double, val endHz: Double, val fallbackConst: Int) {
-    LEFT(470.0, 360.0, SoundEffectConstants.NAVIGATION_LEFT),
-    RIGHT(510.0, 650.0, SoundEffectConstants.NAVIGATION_RIGHT),
-    UP(560.0, 740.0, SoundEffectConstants.NAVIGATION_UP),
-    DOWN(460.0, 310.0, SoundEffectConstants.NAVIGATION_DOWN),
-    CONFIRM(440.0, 720.0, SoundEffectConstants.CLICK)
+    LEFT(450.0, 330.0, SoundEffectConstants.NAVIGATION_LEFT),
+    RIGHT(520.0, 690.0, SoundEffectConstants.NAVIGATION_RIGHT),
+    UP(590.0, 790.0, SoundEffectConstants.NAVIGATION_UP),
+    DOWN(440.0, 290.0, SoundEffectConstants.NAVIGATION_DOWN),
+    CONFIRM(460.0, 760.0, SoundEffectConstants.CLICK)
 }
 
 /**
- * Penjana bunyi navigasi Smart TV terbina dalam (PCM ringan 68ms).
- * Tetap berbunyi dengan jelas pada Tanix TX6 Android 9 walaupun bunyi sentuhan sistem dimatikan.
+ * Penjana bunyi navigasi Smart TV terbina dalam (PCM statik pantas).
+ * Menggunakan AudioAttributes.USAGE_MEDIA supaya sentiasa berbunyi jelas pada
+ * Tanix TX6 Android 9 (STREAM_MUSIC / HDMI TV) walaupun bunyi sentuhan sistem dimatikan.
  */
 object TvSoundEffects {
     @Volatile
@@ -30,12 +29,13 @@ object TvSoundEffects {
     private var lastPlayedMs: Long = 0L
 
     private const val SAMPLE_RATE = 22050
-    private val mainHandler = Handler(Looper.getMainLooper())
+    private val lock = Any()
     private val pcmCache = HashMap<TvNavDirection, ShortArray>()
+    private val trackPool = HashMap<TvNavDirection, AudioTrack>()
 
     private fun buildTonePcm(dir: TvNavDirection): ShortArray {
         pcmCache[dir]?.let { return it }
-        val durationSec = if (dir == TvNavDirection.CONFIRM) 0.095 else 0.068
+        val durationSec = if (dir == TvNavDirection.CONFIRM) 0.105 else 0.082
         val count = (SAMPLE_RATE * durationSec).toInt()
         val samples = ShortArray(count)
         var phase = 0.0
@@ -43,29 +43,29 @@ object TvSoundEffects {
             val t = i.toDouble() / count.toDouble()
             val freq = dir.startHz + (dir.endHz - dir.startHz) * t
             phase += 2.0 * PI * freq / SAMPLE_RATE
-            val attack = (i / (SAMPLE_RATE * 0.006)).coerceIn(0.0, 1.0)
+            val attack = (i / (SAMPLE_RATE * 0.005)).coerceIn(0.0, 1.0)
             val decay = (1.0 - t) * (1.0 - t)
             val env = attack * decay
-            val wave = sin(phase) * 0.78 + sin(phase * 2.0) * 0.22
-            samples[i] = (wave * env * 13500.0).toInt().coerceIn(-32767, 32767).toShort()
+            val wave = sin(phase) * 0.74 + sin(phase * 2.0) * 0.26
+            samples[i] = (wave * env * 21000.0).toInt().coerceIn(-32767, 32767).toShort()
         }
         pcmCache[dir] = samples
         return samples
     }
 
-    fun playMove(direction: TvNavDirection, fallbackView: View? = null) {
-        if (!enabled) return
-        val now = System.currentTimeMillis()
-        if (direction != TvNavDirection.CONFIRM && now - lastPlayedMs < 55L) return
-        lastPlayedMs = now
-
-        val played = runCatching {
-            val pcm = buildTonePcm(direction)
-            val bytes = pcm.size * 2
-            val track = AudioTrack.Builder()
+    private fun getOrCreateTrack(dir: TvNavDirection): AudioTrack? {
+        trackPool[dir]?.let { existing ->
+            if (existing.state == AudioTrack.STATE_INITIALIZED) return existing
+            runCatching { existing.release() }
+            trackPool.remove(dir)
+        }
+        val pcm = buildTonePcm(dir)
+        val bytes = pcm.size * 2
+        val track = runCatching {
+            AudioTrack.Builder()
                 .setAudioAttributes(
                     AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                         .build()
                 )
@@ -79,25 +79,33 @@ object TvSoundEffects {
                 .setTransferMode(AudioTrack.MODE_STATIC)
                 .setBufferSizeInBytes(bytes)
                 .build()
-            if (track.state != AudioTrack.STATE_INITIALIZED) {
-                track.release()
-                error("AudioTrack failed to initialize")
+        }.getOrNull() ?: return null
+
+        if (track.state != AudioTrack.STATE_INITIALIZED) {
+            runCatching { track.release() }
+            return null
+        }
+        track.write(pcm, 0, pcm.size)
+        trackPool[dir] = track
+        return track
+    }
+
+    fun playMove(direction: TvNavDirection, fallbackView: View? = null) {
+        if (!enabled) return
+        val now = System.currentTimeMillis()
+        val minInterval = if (direction == TvNavDirection.CONFIRM) 30L else 68L
+        if (now - lastPlayedMs < minInterval) return
+        lastPlayedMs = now
+
+        val played = runCatching {
+            synchronized(lock) {
+                val track = getOrCreateTrack(direction) ?: error("AudioTrack unavailable")
+                if (track.playState == AudioTrack.PLAYSTATE_PLAYING) {
+                    track.stop()
+                }
+                track.reloadStaticData()
+                track.play()
             }
-            track.write(pcm, 0, pcm.size)
-            track.setNotificationMarkerPosition(pcm.size)
-            track.setPlaybackPositionUpdateListener(
-                object : AudioTrack.OnPlaybackPositionUpdateListener {
-                    override fun onMarkerReached(t: AudioTrack?) {
-                        runCatching {
-                            t?.stop()
-                            t?.release()
-                        }
-                    }
-                    override fun onPeriodicNotification(t: AudioTrack?) = Unit
-                },
-                mainHandler
-            )
-            track.play()
         }.isSuccess
 
         if (!played) {

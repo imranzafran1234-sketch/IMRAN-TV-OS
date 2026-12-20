@@ -68,6 +68,11 @@ export const DEFAULT_SETTINGS: ImranSettings = {
   showSystemInfo: true,
   showBootAnimation: true,
   aiVoiceEnabled: true,
+  customAiAppId: null,
+  customAiAppLabel: null,
+  autoLaunchCustomAi: false,
+  useSystemDigitalAssistant: false,
+  forceBootLaunch: true,
 };
 
 export const THEME_OPTIONS: Array<{

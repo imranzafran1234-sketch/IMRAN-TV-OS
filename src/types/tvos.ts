@@ -2,6 +2,13 @@ export type ScreenId =
   | "home"
   | "ai"
   | "library"
+  | "live"
+  | "movies"
+  | "series"
+  | "games"
+  | "music"
+  | "input"
+  | "tools"
   | "media"
   | "control"
   | "personalization"
@@ -103,6 +110,11 @@ export interface ImranSettings {
   showSystemInfo: boolean;
   showBootAnimation: boolean;
   aiVoiceEnabled: boolean;
+  customAiAppId?: string | null;
+  customAiAppLabel?: string | null;
+  autoLaunchCustomAi?: boolean;
+  useSystemDigitalAssistant?: boolean;
+  forceBootLaunch?: boolean;
 }
 
 export interface ChatEntry {

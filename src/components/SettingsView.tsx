@@ -1,9 +1,12 @@
-import { ArrowLeft, Info, Play, RotateCcw } from "lucide-react";
+import { useState } from "react";
+import { ArrowLeft, Info, Play, RotateCcw, X } from "lucide-react";
 import { TANIX_TX6_SPECS, THEME_OPTIONS } from "../data/tvApps";
-import type { AnimationLevel, CardScale, ImranSettings } from "../types/tvos";
+import type { AnimationLevel, CardScale, ImranSettings, TvAppItem } from "../types/tvos";
+import { AppIcon } from "./AppIcon";
 
 interface SettingsViewProps {
   settings: ImranSettings;
+  apps: TvAppItem[];
   onChange: (next: Partial<ImranSettings>) => void;
   onReset: () => void;
   onReplayBoot: () => void;
@@ -22,7 +25,8 @@ const SCALE_OPTIONS: Array<{ id: CardScale; label: string }> = [
   { id: "large", label: "Besar" },
 ];
 
-export function SettingsView({ settings, onChange, onReset, onReplayBoot, onBack }: SettingsViewProps) {
+export function SettingsView({ settings, apps, onChange, onReset, onReplayBoot, onBack }: SettingsViewProps) {
+  const [showAiPicker, setShowAiPicker] = useState(false);
   return (
     <div className="screen-enter w-full px-5 md:px-8 lg:px-10 2xl:px-14 pb-16 pt-2 space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -168,6 +172,12 @@ export function SettingsView({ settings, onChange, onReset, onReplayBoot, onBack
               onToggle={() => onChange({ showBootAnimation: !settings.showBootAnimation })}
             />
             <SettingToggleRow
+              title="Paksa Masuk Boot (Offline / Online)"
+              desc="Apabila TV Box dihidupkan, lancarkan IMRAN SMART TV secara automatik walaupun tiada internet."
+              enabled={settings.forceBootLaunch !== false}
+              onToggle={() => onChange({ forceBootLaunch: !(settings.forceBootLaunch !== false) })}
+            />
+            <SettingToggleRow
               title="Sokongan Mikrofon IMRAN AI"
               desc="Benarkan butang suara jika perkakasan dan kebenaran pelayar menyokongnya."
               enabled={settings.aiVoiceEnabled}
@@ -206,16 +216,135 @@ export function SettingsView({ settings, onChange, onReset, onReplayBoot, onBack
             </dl>
           </div>
 
-          <div className="rounded-2xl bg-[#0C1017] border border-white/[0.08] p-6">
-            <h2 className="text-lg font-semibold text-white mb-2" style={{ fontFamily: "var(--font-display)" }}>
-              Tetapan IMRAN AI
-            </h2>
-            <p className="text-sm text-slate-400 leading-relaxed">
-              Seni bina menggunakan antara muka penyedia modular (<span className="text-slate-200">AiProvider.kt</span> pada Android dan proksi <span className="text-slate-200">/api/ai/chat</span> pada pelayan) supaya penyedia AI boleh ditukar bila-bila masa tanpa menyimpan API Key dalam kod aplikasi.
+          <div className="rounded-2xl bg-[#0C1017] border border-white/[0.08] p-6 space-y-4">
+            <div>
+              <h2 className="text-lg font-semibold text-white mb-2" style={{ fontFamily: "var(--font-display)" }}>
+                Aplikasi AI Saya &amp; Pembantu Digital Android TV
+              </h2>
+              <p className="text-sm text-slate-400 leading-relaxed">
+                {settings.useSystemDigitalAssistant
+                  ? "Mod aktif: Menggunakan Apl Pembantu Digital daripada Tetapan Android TV."
+                  : settings.customAiAppId
+                    ? `Aplikasi dipilih: ${settings.customAiAppLabel || settings.customAiAppId}.`
+                    : "Tiada aplikasi AI khusus dipilih. Buka menu IMRAN AI untuk memilih aplikasi atau gunakan Apl Pembantu Digital sistem."}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowAiPicker(true)}
+              className="tv-card w-full px-4 py-3 rounded-xl bg-[#111827] text-sm font-semibold cursor-pointer text-center"
+              style={{ color: "var(--tv-accent)" }}
+            >
+              {settings.customAiAppId ? "Tukar Aplikasi AI" : "Pilih Aplikasi untuk AI"}
+            </button>
+
+            <SettingToggleRow
+              title="Guna Pembantu Digital Android TV"
+              desc="Lancarkan aplikasi yang dipilih dalam Tetapan Android TV → Apl Pembantu Digital (ACTION_ASSIST)."
+              enabled={Boolean(settings.useSystemDigitalAssistant)}
+              onToggle={() => onChange({ useSystemDigitalAssistant: !settings.useSystemDigitalAssistant })}
+            />
+
+            {settings.customAiAppId && (
+              <div className="space-y-2.5">
+                <SettingToggleRow
+                  title="Auto-Buka Aplikasi AI Saya"
+                  desc="Tekan IMRAN AI di Skrin Utama untuk terus membuka aplikasi AI pilihan anda."
+                  enabled={Boolean(settings.autoLaunchCustomAi)}
+                  onToggle={() => onChange({ autoLaunchCustomAi: !settings.autoLaunchCustomAi })}
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    onChange({
+                      customAiAppId: null,
+                      customAiAppLabel: null,
+                      autoLaunchCustomAi: false,
+                    })
+                  }
+                  className="tv-card px-4 py-2.5 rounded-xl bg-[#111827] text-xs font-semibold text-slate-200 cursor-pointer"
+                >
+                  Buang Pilihan Aplikasi AI
+                </button>
+              </div>
+            )}
+
+            <p className="text-xs text-slate-500 leading-relaxed">
+              Seni bina modular (<span className="text-slate-300">AiProvider.kt</span> &amp; <span className="text-slate-300">/api/ai/chat</span>) dikekalkan tanpa menyimpan API Key dalam kod aplikasi.
             </p>
           </div>
         </aside>
       </div>
+
+      {showAiPicker && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-5"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Pilih Aplikasi untuk AI"
+          onClick={() => setShowAiPicker(false)}
+        >
+          <div
+            className="w-full max-w-3xl max-h-[82vh] rounded-3xl bg-[#0C1017] border border-white/15 p-6 flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-4 mb-4">
+              <div>
+                <h2 className="text-lg font-bold text-white" style={{ fontFamily: "var(--font-display)" }}>
+                  Pilih Aplikasi untuk AI
+                </h2>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Dalam APK Android TV, senarai ini membaca semua aplikasi sebenar yang dipasang pada Tanix TX6.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAiPicker(false)}
+                className="tv-card px-3.5 py-2 rounded-xl bg-[#111827] text-xs font-medium text-slate-200 cursor-pointer inline-flex items-center gap-1.5"
+              >
+                <X className="h-4 w-4" />
+                Tutup
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 overflow-y-auto pr-1">
+              {apps.map((app) => {
+                const active = settings.customAiAppId === app.id;
+                return (
+                  <button
+                    key={app.id}
+                    type="button"
+                    onClick={() => {
+                      onChange({
+                        customAiAppId: app.id,
+                        customAiAppLabel: app.name,
+                        useSystemDigitalAssistant: false,
+                      });
+                      setShowAiPicker(false);
+                    }}
+                    className={`tv-card rounded-2xl bg-[#111827] p-3.5 text-left cursor-pointer flex items-center gap-3 ${
+                      active ? "tv-card-focused" : ""
+                    }`}
+                  >
+                    <div className="h-10 w-10 rounded-xl overflow-hidden shrink-0 ring-1 ring-white/10">
+                      <AppIcon appId={app.id} iconKey={app.iconKey} className="h-10 w-10" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold text-white truncate">
+                        {active ? `✓ ${app.name}` : app.name}
+                      </div>
+                      <div className="text-[11px] text-slate-400 truncate" style={{ fontFamily: "var(--font-mono)" }}>
+                        {app.packageName}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

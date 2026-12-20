@@ -1,6 +1,9 @@
 package com.imran.tvos.ui.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -9,21 +12,38 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import com.imran.tvos.data.model.AnimationLevel
 import com.imran.tvos.data.model.AppSettings
 import com.imran.tvos.data.model.DeviceSpecs
 import com.imran.tvos.data.model.ImranThemePreset
+import com.imran.tvos.data.model.TvApp
 import com.imran.tvos.data.repository.BootExperienceInspector
+import com.imran.tvos.data.repository.DigitalAssistantHelper
+import com.imran.tvos.ui.components.AppLogoIcon
 import com.imran.tvos.ui.components.TvFocusCard
 import com.imran.tvos.ui.theme.LocalImranPalette
 
@@ -31,18 +51,40 @@ import com.imran.tvos.ui.theme.LocalImranPalette
 fun SettingsScreen(
     settings: AppSettings,
     specs: DeviceSpecs,
+    installedApps: List<TvApp>,
     onUpdateTheme: (ImranThemePreset) -> Unit,
     onUpdateAnimation: (AnimationLevel) -> Unit,
     onToggleSound: (Boolean) -> Unit,
     onToggleSystemBar: (Boolean) -> Unit,
     onToggleBoot: (Boolean) -> Unit,
+    onToggleForceBootLaunch: (Boolean) -> Unit,
     onToggleAiVoice: (Boolean) -> Unit,
+    onToggleAutoLaunchCustomAi: (Boolean) -> Unit,
+    onToggleUseSystemAssistant: (Boolean) -> Unit,
+    onOpenDigitalAssistantSettings: () -> Unit,
+    onSetCustomAiApp: (String, String) -> Unit,
+    onClearCustomAiApp: () -> Unit,
     onBack: () -> Unit
 ) {
     val palette = LocalImranPalette.current
     val context = LocalContext.current
-    val bootStatus = BootExperienceInspector.inspect(context)
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var bootStatus by remember(context) { mutableStateOf(BootExperienceInspector.inspect(context)) }
+    var assistantStatus by remember(context) { mutableStateOf(DigitalAssistantHelper.inspect(context)) }
+    var showAiAppPicker by remember { mutableStateOf(false) }
 
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                bootStatus = BootExperienceInspector.inspect(context)
+                assistantStatus = DigitalAssistantHelper.inspect(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -134,6 +176,83 @@ fun SettingsScreen(
         }
 
         Spacer(modifier = Modifier.height(22.dp))
+        Text("Aplikasi AI Saya & Pembantu Digital Android TV", color = palette.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(modifier = Modifier.height(8.dp))
+        val hasCustomAi = settings.customAiPackageName.isNotBlank()
+        Text(
+            text = "Pembantu Digital Android TV: ${assistantStatus.label}" +
+                if (assistantStatus.hasAssistant) " (${assistantStatus.packageName})" else "",
+            color = palette.textSecondary,
+            fontSize = 13.sp
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = if (hasCustomAi) {
+                "Aplikasi AI dipilih: ${settings.customAiAppLabel.ifBlank { settings.customAiPackageName }} (${settings.customAiPackageName})"
+            } else {
+                "Tiada aplikasi AI khusus dipilih. Pilih dalam menu IMRAN AI atau guna Apl Pembantu Digital sistem."
+            },
+            color = palette.textSecondary,
+            fontSize = 13.sp
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            TvFocusCard(
+                onClick = { showAiAppPicker = true },
+                playSound = settings.navigationSoundsEnabled,
+                cornerRadius = 12.dp
+            ) {
+                Text(
+                    text = if (hasCustomAi) "Tukar Aplikasi AI" else "Pilih Aplikasi AI",
+                    color = palette.accent,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp)
+                )
+            }
+            ToggleOption(
+                label = "Guna Pembantu Digital Android TV",
+                enabled = settings.useSystemDigitalAssistant
+            ) { onToggleUseSystemAssistant(!settings.useSystemDigitalAssistant) }
+            TvFocusCard(
+                onClick = onOpenDigitalAssistantSettings,
+                playSound = settings.navigationSoundsEnabled,
+                cornerRadius = 12.dp
+            ) {
+                Text(
+                    text = "Buka Tetapan Pembantu Digital",
+                    color = palette.accent,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp)
+                )
+            }
+            if (hasCustomAi) {
+                ToggleOption(
+                    label = "Auto-Buka Aplikasi AI Saya",
+                    enabled = settings.autoLaunchCustomAi
+                ) { onToggleAutoLaunchCustomAi(!settings.autoLaunchCustomAi) }
+                TvFocusCard(
+                    onClick = onClearCustomAiApp,
+                    playSound = settings.navigationSoundsEnabled,
+                    cornerRadius = 12.dp
+                ) {
+                    Text(
+                        text = "Buang Pilihan",
+                        color = palette.textPrimary,
+                        fontSize = 14.sp,
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp)
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(22.dp))
         Text("Full Boot Experience (Selamat Tanpa Bootloop)", color = palette.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         Spacer(modifier = Modifier.height(8.dp))
         Text(
@@ -142,18 +261,42 @@ fun SettingsScreen(
             fontSize = 13.sp
         )
         Spacer(modifier = Modifier.height(10.dp))
-        TvFocusCard(
-            onClick = { BootExperienceInspector.openHomeLauncherSettings(context) },
-            playSound = settings.navigationSoundsEnabled,
-            cornerRadius = 12.dp
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
-                text = if (bootStatus.isDefaultHomeLauncher) "Home Launcher Utama: IMRAN SMART TV (Urus)" else "Tetapkan IMRAN SMART TV sebagai Home Launcher",
-                color = palette.accent,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)
-            )
+            TvFocusCard(
+                onClick = { BootExperienceInspector.openHomeLauncherSettings(context) },
+                playSound = settings.navigationSoundsEnabled,
+                cornerRadius = 12.dp
+            ) {
+                Text(
+                    text = if (bootStatus.isDefaultHomeLauncher) "Home Launcher Utama: IMRAN SMART TV (Urus)" else "Tetapkan IMRAN SMART TV sebagai Home Launcher",
+                    color = palette.accent,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)
+                )
+            }
+            ToggleOption(
+                label = "Paksa Masuk Boot (Offline/Online)",
+                enabled = settings.forceBootLaunch
+            ) { onToggleForceBootLaunch(!settings.forceBootLaunch) }
+            TvFocusCard(
+                onClick = { BootExperienceInspector.openHomeChooser(context) },
+                playSound = settings.navigationSoundsEnabled,
+                cornerRadius = 12.dp
+            ) {
+                Text(
+                    text = "Uji Butang HOME / Pemilih",
+                    color = palette.textPrimary,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(28.dp))
@@ -167,8 +310,127 @@ fun SettingsScreen(
             InfoRow("RAM / Storan", "${specs.ramGb} / ${specs.storageGb}")
             InfoRow("Resolusi Sasaran", specs.resolution)
             InfoRow("Versi Aplikasi", specs.appVersion)
-            InfoRow("Penyedia IMRAN AI", settings.aiProviderName)
+            InfoRow(
+                "Penyedia IMRAN AI",
+                when {
+                    settings.useSystemDigitalAssistant -> "Pembantu Digital: ${assistantStatus.label}"
+                    hasCustomAi -> "Aplikasi Sendiri: ${settings.customAiAppLabel.ifBlank { settings.customAiPackageName }}"
+                    else -> settings.aiProviderName
+                }
+            )
         }
+    }
+
+    if (showAiAppPicker) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0xD902050D))
+                .padding(horizontal = 48.dp, vertical = 34.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(palette.surface, RoundedCornerShape(20.dp))
+                    .border(1.dp, palette.borderSubtle, RoundedCornerShape(20.dp))
+                    .padding(24.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text(
+                            text = "Pilih Aplikasi untuk AI",
+                            color = palette.textPrimary,
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "Pilih mana-mana aplikasi terpasang pada Tanix TX6 sebagai aplikasi AI anda.",
+                            color = palette.textSecondary,
+                            fontSize = 13.sp
+                        )
+                    }
+                    TvFocusCard(
+                        onClick = { showAiAppPicker = false },
+                        playSound = settings.navigationSoundsEnabled,
+                        cornerRadius = 12.dp
+                    ) {
+                        Text(
+                            text = "Tutup",
+                            color = palette.accent,
+                            modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(18.dp))
+
+                if (installedApps.isEmpty()) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(
+                            text = "Tiada aplikasi terpasang ditemui pada peranti ini.",
+                            color = palette.textSecondary,
+                            fontSize = 16.sp
+                        )
+                    }
+                } else {
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(3),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        items(installedApps, key = { it.packageName }) { app ->
+                            val isSelected = app.packageName == settings.customAiPackageName
+                            TvFocusCard(
+                                onClick = {
+                                    onSetCustomAiApp(app.packageName, app.label)
+                                    showAiAppPicker = false
+                                },
+                                playSound = settings.navigationSoundsEnabled,
+                                cornerRadius = 14.dp
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(14.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    AppLogoIcon(
+                                        drawable = app.icon,
+                                        label = app.label,
+                                        size = 44.dp,
+                                        cornerRadius = 10.dp
+                                    )
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = if (isSelected) "✓ ${app.label}" else app.label,
+                                            color = if (isSelected) palette.accent else palette.textPrimary,
+                                            fontSize = 15.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = app.packageName,
+                                            color = palette.textSecondary,
+                                            fontSize = 11.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
     }
 }
 

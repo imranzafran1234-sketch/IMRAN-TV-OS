@@ -1,10 +1,12 @@
 package com.imran.tvos
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -21,13 +23,17 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.imran.tvos.ui.screens.AppLibraryScreen
 import com.imran.tvos.ui.screens.BootScreen
@@ -38,6 +44,9 @@ import com.imran.tvos.ui.screens.MediaScreen
 import com.imran.tvos.ui.screens.PersonalizationScreen
 import com.imran.tvos.ui.screens.SettingsScreen
 import com.imran.tvos.ui.screens.SystemScreen
+import com.imran.tvos.ui.screens.TvCategoryHubScreen
+import com.imran.tvos.ui.screens.TvScreensaverOverlay
+import com.imran.tvos.ui.screens.TvToolsScreen
 import com.imran.tvos.ui.theme.ImranTheme
 import com.imran.tvos.ui.theme.LocalImranPalette
 import com.imran.tvos.ui.utils.TvNavDirection
@@ -46,6 +55,8 @@ import com.imran.tvos.ui.viewmodel.HomeViewModel
 import java.util.Calendar
 
 class MainActivity : ComponentActivity() {
+
+    private val homePressSignal = mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -72,9 +83,29 @@ class MainActivity : ComponentActivity() {
             val banner by vm.statusBanner.collectAsState()
 
             val navController = rememberNavController()
+            val currentBackStackEntry by navController.currentBackStackEntryAsState()
+            val currentRoute = currentBackStackEntry?.destination?.route
+            val homeTrigger by homePressSignal
+            var screensaverVisible by remember { mutableStateOf(false) }
+
             // Cinematic Startup Animation hanya dimainkan sekali apabila aplikasi dilancarkan
             val startDestination = remember {
                 if (settings.showBootAnimation && settings.personalization.startupCinematic) "boot" else "home"
+            }
+
+            // Halang butang Back menutup Home Launcher apabila berada di Skrin Utama
+            BackHandler(enabled = currentRoute == "home" || currentRoute == "boot") {
+                // Kekal pada skrin utama IMRAN SMART TV
+            }
+
+            // Apabila butang HOME pada alat kawalan jauh ditekan, terus kembali ke Skrin Utama
+            LaunchedEffect(homeTrigger) {
+                if (homeTrigger > 0 && currentRoute != "home") {
+                    navController.navigate("home") {
+                        popUpTo(0) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                }
             }
 
             // Segerakkan tetapan bunyi navigasi dengan penjana bunyi Smart TV
@@ -148,7 +179,18 @@ class MainActivity : ComponentActivity() {
                                 settings = settings,
                                 onOpenApp = { vm.launchApp(it.packageName, it.label) },
                                 onOpenLibrary = { navController.navigate("library") },
-                                onOpenAi = { navController.navigate("ai") },
+                                onOpenAi = {
+                                    when {
+                                        settings.useSystemDigitalAssistant -> vm.launchDigitalAssistant()
+                                        settings.autoLaunchCustomAi && settings.customAiPackageName.isNotBlank() -> {
+                                            vm.launchApp(
+                                                settings.customAiPackageName,
+                                                settings.customAiAppLabel.ifBlank { "IMRAN AI" }
+                                            )
+                                        }
+                                        else -> navController.navigate("ai")
+                                    }
+                                },
                                 onOpenSettings = { navController.navigate("settings") },
                                 onOpenMedia = { navController.navigate("media") },
                                 onOpenControl = { navController.navigate("control") },
@@ -156,7 +198,31 @@ class MainActivity : ComponentActivity() {
                                 onOpenSystem = {
                                     vm.refreshSystemMetrics()
                                     navController.navigate("system")
-                                }
+                                },
+                                onOpenCategory = { mode -> navController.navigate("hub/$mode") },
+                                onOpenTools = { navController.navigate("tools") }
+                            )
+                        }
+                        composable("tools") {
+                            TvToolsScreen(
+                                settings = settings,
+                                onOpenMedia = { navController.navigate("media") },
+                                onOpenScreensaver = { screensaverVisible = true },
+                                onClearChatCache = { vm.clearChatHistory() },
+                                onShowMessage = { vm.showBanner(it) },
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
+                        composable("hub/{mode}") { entry ->
+                            val mode = entry.arguments?.getString("mode").orEmpty()
+                            TvCategoryHubScreen(
+                                mode = mode,
+                                apps = apps,
+                                settings = settings,
+                                onOpenApp = { vm.launchApp(it.packageName, it.label) },
+                                onOpenTools = { navController.navigate("tools") },
+                                onShowMessage = { vm.showBanner(it) },
+                                onBack = { navController.popBackStack() }
                             )
                         }
                         composable("library") {
@@ -228,6 +294,14 @@ class MainActivity : ComponentActivity() {
                                 isLoading = aiLoading,
                                 errorText = aiError,
                                 settings = settings,
+                                installedApps = apps,
+                                onOpenApp = { vm.launchApp(it.packageName, it.label) },
+                                onSetCustomAiApp = vm::setCustomAiApp,
+                                onClearCustomAiApp = vm::clearCustomAiApp,
+                                onToggleAutoLaunchCustomAi = vm::setAutoLaunchCustomAi,
+                                onToggleUseSystemAssistant = vm::setUseSystemDigitalAssistant,
+                                onOpenDigitalAssistantSettings = vm::openDigitalAssistantSettings,
+                                onLaunchDigitalAssistant = vm::launchDigitalAssistant,
                                 onSend = { vm.sendAiMessage(it) },
                                 onClear = { vm.clearChatHistory() },
                                 onBack = { navController.popBackStack() }
@@ -237,15 +311,26 @@ class MainActivity : ComponentActivity() {
                             SettingsScreen(
                                 settings = settings,
                                 specs = vm.deviceSpecs,
+                                installedApps = apps,
                                 onUpdateTheme = vm::updateTheme,
                                 onUpdateAnimation = vm::updateAnimationLevel,
                                 onToggleSound = vm::setNavigationSounds,
                                 onToggleSystemBar = vm::setShowSystemInfoBar,
                                 onToggleBoot = vm::setShowBootAnimation,
+                                onToggleForceBootLaunch = vm::setForceBootLaunch,
                                 onToggleAiVoice = vm::setAiVoiceEnabled,
+                                onToggleAutoLaunchCustomAi = vm::setAutoLaunchCustomAi,
+                                onToggleUseSystemAssistant = vm::setUseSystemDigitalAssistant,
+                                onOpenDigitalAssistantSettings = vm::openDigitalAssistantSettings,
+                                onSetCustomAiApp = vm::setCustomAiApp,
+                                onClearCustomAiApp = vm::clearCustomAiApp,
                                 onBack = { navController.popBackStack() }
                             )
                         }
+                    }
+
+                    if (screensaverVisible) {
+                        TvScreensaverOverlay(onDismiss = { screensaverVisible = false })
                     }
 
                     banner?.let { msg ->
@@ -267,13 +352,27 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val isHomeIntent = intent.action == Intent.ACTION_MAIN &&
+            intent.hasCategory(Intent.CATEGORY_HOME)
+        if (isHomeIntent) {
+            homePressSignal.intValue += 1
+        }
+    }
+
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+        if (event.action == KeyEvent.ACTION_DOWN) {
             when (event.keyCode) {
-                KeyEvent.KEYCODE_DPAD_LEFT -> TvSoundEffects.playMove(TvNavDirection.LEFT, window.decorView)
-                KeyEvent.KEYCODE_DPAD_RIGHT -> TvSoundEffects.playMove(TvNavDirection.RIGHT, window.decorView)
-                KeyEvent.KEYCODE_DPAD_UP -> TvSoundEffects.playMove(TvNavDirection.UP, window.decorView)
-                KeyEvent.KEYCODE_DPAD_DOWN -> TvSoundEffects.playMove(TvNavDirection.DOWN, window.decorView)
+                KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_SYSTEM_NAVIGATION_LEFT ->
+                    TvSoundEffects.playMove(TvNavDirection.LEFT, window.decorView)
+                KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_SYSTEM_NAVIGATION_RIGHT ->
+                    TvSoundEffects.playMove(TvNavDirection.RIGHT, window.decorView)
+                KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_SYSTEM_NAVIGATION_UP ->
+                    TvSoundEffects.playMove(TvNavDirection.UP, window.decorView)
+                KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_SYSTEM_NAVIGATION_DOWN ->
+                    TvSoundEffects.playMove(TvNavDirection.DOWN, window.decorView)
             }
         }
         return super.dispatchKeyEvent(event)

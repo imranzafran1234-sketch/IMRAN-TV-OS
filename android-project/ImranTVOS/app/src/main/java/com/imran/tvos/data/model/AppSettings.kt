@@ -117,6 +117,11 @@ data class AppSettings(
     val showBootAnimation: Boolean = true,
     val aiProviderName: String = "Proksi Pelayan (Boleh Ditukar)",
     val aiVoiceEnabled: Boolean = true,
+    val customAiPackageName: String = "",
+    val customAiAppLabel: String = "",
+    val autoLaunchCustomAi: Boolean = false,
+    val useSystemDigitalAssistant: Boolean = false,
+    val forceBootLaunch: Boolean = true,
     val personalization: PersonalizationSettings = PersonalizationSettings()
 )
 

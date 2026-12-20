@@ -87,17 +87,28 @@ object BootExperienceInspector {
      * Membuka halaman rasmi Android untuk memilih Home Launcher lalai (tiada root diperlukan).
      */
     fun openHomeLauncherSettings(context: Context): Result<Unit> = runCatching {
-        val homeSettings = Intent(Settings.ACTION_HOME_SETTINGS).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        val fallback = Intent(Settings.ACTION_SETTINGS).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        val target = if (homeSettings.resolveActivity(context.packageManager) != null) {
-            homeSettings
-        } else {
-            fallback
-        }
+        val candidates = listOf(
+            Settings.ACTION_HOME_SETTINGS,
+            Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS,
+            Settings.ACTION_SETTINGS
+        )
+        val pm = context.packageManager
+        val target = candidates
+            .map { action -> Intent(action).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) } }
+            .firstOrNull { it.resolveActivity(pm) != null }
+            ?: Intent(Settings.ACTION_SETTINGS).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
         context.startActivity(target)
+    }
+
+    /**
+     * Mencetuskan dialog pemilih Home Launcher Android jika tiada lalai dikunci.
+     */
+    fun openHomeChooser(context: Context): Result<Unit> = runCatching {
+        val chooser = Intent(Intent.ACTION_MAIN).apply {
+            addCategory(Intent.CATEGORY_HOME)
+            addCategory(Intent.CATEGORY_DEFAULT)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(chooser)
     }
 }

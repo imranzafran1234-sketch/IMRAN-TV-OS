@@ -39,6 +39,11 @@ class SettingsRepository(private val context: Context) {
         val SYSTEM_BAR = booleanPreferencesKey("show_system_bar")
         val BOOT_ANIM = booleanPreferencesKey("show_boot_anim")
         val AI_VOICE = booleanPreferencesKey("ai_voice_enabled")
+        val CUSTOM_AI_PKG = stringPreferencesKey("custom_ai_package_name")
+        val CUSTOM_AI_LABEL = stringPreferencesKey("custom_ai_app_label")
+        val AUTO_LAUNCH_CUSTOM_AI = booleanPreferencesKey("auto_launch_custom_ai")
+        val USE_SYSTEM_ASSISTANT = booleanPreferencesKey("use_system_digital_assistant")
+        val FORCE_BOOT_LAUNCH = booleanPreferencesKey("force_boot_launch")
 
         // V2 Personalization & App Library 2.0 keys
         val PRIMARY_HEX = stringPreferencesKey("p_primary_hex")
@@ -109,6 +114,11 @@ class SettingsRepository(private val context: Context) {
             showSystemInfoBar = prefs[Keys.SYSTEM_BAR] ?: true,
             showBootAnimation = prefs[Keys.BOOT_ANIM] ?: true,
             aiVoiceEnabled = prefs[Keys.AI_VOICE] ?: true,
+            customAiPackageName = prefs[Keys.CUSTOM_AI_PKG] ?: "",
+            customAiAppLabel = prefs[Keys.CUSTOM_AI_LABEL] ?: "",
+            autoLaunchCustomAi = prefs[Keys.AUTO_LAUNCH_CUSTOM_AI] ?: false,
+            useSystemDigitalAssistant = prefs[Keys.USE_SYSTEM_ASSISTANT] ?: false,
+            forceBootLaunch = prefs[Keys.FORCE_BOOT_LAUNCH] ?: true,
             personalization = p
         )
     }
@@ -157,6 +167,41 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setAiVoiceEnabled(enabled: Boolean) {
         context.imranDataStore.edit { it[Keys.AI_VOICE] = enabled }
+    }
+
+    suspend fun setCustomAiApp(packageName: String, label: String) {
+        context.imranDataStore.edit {
+            it[Keys.CUSTOM_AI_PKG] = packageName.trim()
+            it[Keys.CUSTOM_AI_LABEL] = label.trim()
+            it[Keys.USE_SYSTEM_ASSISTANT] = false
+        }
+    }
+
+    suspend fun clearCustomAiApp() {
+        context.imranDataStore.edit {
+            it[Keys.CUSTOM_AI_PKG] = ""
+            it[Keys.CUSTOM_AI_LABEL] = ""
+            it[Keys.AUTO_LAUNCH_CUSTOM_AI] = false
+            it[Keys.USE_SYSTEM_ASSISTANT] = false
+        }
+    }
+
+    suspend fun setAutoLaunchCustomAi(enabled: Boolean) {
+        context.imranDataStore.edit { it[Keys.AUTO_LAUNCH_CUSTOM_AI] = enabled }
+    }
+
+    suspend fun setUseSystemDigitalAssistant(enabled: Boolean) {
+        context.imranDataStore.edit { it[Keys.USE_SYSTEM_ASSISTANT] = enabled }
+    }
+
+    suspend fun setForceBootLaunch(enabled: Boolean) {
+        context.getSharedPreferences(
+            com.imran.tvos.receiver.BootCompletedReceiver.PREFS_NAME,
+            Context.MODE_PRIVATE
+        ).edit()
+            .putBoolean(com.imran.tvos.receiver.BootCompletedReceiver.KEY_FORCE_BOOT_LAUNCH, enabled)
+            .apply()
+        context.imranDataStore.edit { it[Keys.FORCE_BOOT_LAUNCH] = enabled }
     }
 
     suspend fun savePersonalization(theme: ImranThemePreset, p: PersonalizationSettings) {

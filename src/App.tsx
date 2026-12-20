@@ -14,6 +14,7 @@ import { RemotePad } from "./components/RemotePad";
 import { SettingsView } from "./components/SettingsView";
 import { SystemView } from "./components/SystemView";
 import { TopBar } from "./components/TopBar";
+import { MusicPlayerView, ScreensaverOverlay, TvCategoryHubView, TvToolsView } from "./components/TvHubViews";
 import {
   BUILTIN_WALLPAPERS,
   DEFAULT_PERSONALIZATION,
@@ -50,11 +51,19 @@ const INITIAL_CHAT: ChatEntry[] = [
   },
 ];
 
+const FORCE_NAV_SOUND_FLAG = "imran_smarttv_nav_sound_forced_v1";
+
 function loadSettings(): ImranSettings {
   try {
     const raw = window.localStorage.getItem(SETTINGS_KEY);
-    if (!raw) return DEFAULT_SETTINGS;
-    return { ...DEFAULT_SETTINGS, ...(JSON.parse(raw) as Partial<ImranSettings>) };
+    const parsed = raw
+      ? { ...DEFAULT_SETTINGS, ...(JSON.parse(raw) as Partial<ImranSettings>) }
+      : DEFAULT_SETTINGS;
+    if (!window.localStorage.getItem(FORCE_NAV_SOUND_FLAG)) {
+      window.localStorage.setItem(FORCE_NAV_SOUND_FLAG, "1");
+      return { ...parsed, navSounds: true };
+    }
+    return parsed;
   } catch {
     return DEFAULT_SETTINGS;
   }
@@ -186,6 +195,7 @@ export default function App() {
   const [homeFocus, setHomeFocus] = useState<number>(0);
   const [libraryFocus, setLibraryFocus] = useState<number>(0);
   const [launchedApp, setLaunchedApp] = useState<TvAppItem | null>(null);
+  const [screensaverOpen, setScreensaverOpen] = useState<boolean>(false);
   const [online, setOnline] = useState<boolean>(() => (typeof navigator !== "undefined" ? navigator.onLine : true));
 
   useEffect(() => {
@@ -584,7 +594,16 @@ export default function App() {
               cardScale={settings.cardScale}
               focusedIndex={homeFocus}
               onFocusIndex={handleHomeFocusChange}
-              onNavigate={navigateTo}
+              onNavigate={(next) => {
+                if (next === "ai" && !settings.useSystemDigitalAssistant && settings.autoLaunchCustomAi && settings.customAiAppId) {
+                  const target = TV_APPS_CATALOG.find((a) => a.id === settings.customAiAppId);
+                  if (target) {
+                    launchApp(target);
+                    return;
+                  }
+                }
+                navigateTo(next);
+              }}
               onLaunchApp={launchApp}
             />
           )}
@@ -600,6 +619,28 @@ export default function App() {
               focusedIndex={libraryFocus}
               onFocusIndex={handleLibraryFocusChange}
               onLaunchApp={launchApp}
+              onBack={() => navigateTo("home")}
+            />
+          )}
+
+          {(screen === "live" || screen === "movies" || screen === "series" || screen === "games" || screen === "input") && (
+            <TvCategoryHubView
+              mode={screen}
+              apps={TV_APPS_CATALOG}
+              onLaunchApp={launchApp}
+              onNavigate={navigateTo}
+              onBack={() => navigateTo("home")}
+            />
+          )}
+
+          {screen === "music" && <MusicPlayerView onBack={() => navigateTo("home")} />}
+
+          {screen === "tools" && (
+            <TvToolsView
+              online={online}
+              onNavigate={navigateTo}
+              onOpenScreensaver={() => setScreensaverOpen(true)}
+              onClearChatCache={() => setChatMessages(INITIAL_CHAT)}
               onBack={() => navigateTo("home")}
             />
           )}
@@ -658,6 +699,13 @@ export default function App() {
             <ImranAiView
               messages={chatMessages}
               voiceEnabled={settings.aiVoiceEnabled}
+              apps={TV_APPS_CATALOG}
+              settings={settings}
+              onLaunchApp={launchApp}
+              onUpdateSettings={(patch) => {
+                playNavMove(settings.navSounds, "neutral");
+                setSettings((prev) => ({ ...prev, ...patch }));
+              }}
               onAddMessage={(entry) => setChatMessages((prev) => [...prev, entry])}
               onClearHistory={() => setChatMessages(INITIAL_CHAT)}
               onBack={() => navigateTo("home")}
@@ -667,6 +715,7 @@ export default function App() {
           {screen === "settings" && (
             <SettingsView
               settings={settings}
+              apps={TV_APPS_CATALOG}
               onChange={(patch) => {
                 playNavMove(settings.navSounds, "neutral");
                 setSettings((prev) => ({ ...prev, ...patch }));
@@ -754,6 +803,9 @@ export default function App() {
           </div>
         </div>
       )}
+
+      {/* Full-screen Offline TV Screensaver */}
+      {screensaverOpen && <ScreensaverOverlay onDismiss={() => setScreensaverOpen(false)} />}
 
       {/* Toggleable on-screen D-pad tester */}
       <RemotePad onKey={handleRemoteKey} />
