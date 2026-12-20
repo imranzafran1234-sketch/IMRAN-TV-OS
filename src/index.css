@@ -1,0 +1,232 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Outfit", system-ui, -apple-system, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  --tv-accent: #22d3ee;
+  --tv-accent-2: #60a5fa;
+  --tv-accent-3: #818cf8;
+  --tv-accent-soft: rgba(34, 211, 238, 0.14);
+  --tv-accent-ring: rgba(56, 189, 248, 0.8);
+  --tv-accent-glow: rgba(34, 211, 238, 0.28);
+  --tv-accent-gradient: linear-gradient(135deg, #38bdf8 0%, #22d3ee 52%, #818cf8 100%);
+  --tv-bg: #03060d;
+  --tv-navy: #070e1c;
+  --tv-glass: rgba(10, 17, 32, 0.72);
+  --tv-glass-hover: rgba(15, 25, 46, 0.84);
+  --tv-surface: #091020;
+  --tv-surface-elevated: #0f192e;
+  --tv-border: rgba(148, 163, 184, 0.14);
+}
+
+[data-theme="cyan"] {
+  --tv-accent: #22d3ee;
+  --tv-accent-2: #38bdf8;
+  --tv-accent-3: #06b6d4;
+  --tv-accent-soft: rgba(34, 211, 238, 0.14);
+  --tv-accent-ring: rgba(34, 211, 238, 0.78);
+  --tv-accent-glow: rgba(34, 211, 238, 0.28);
+  --tv-accent-gradient: linear-gradient(135deg, #22d3ee 0%, #38bdf8 100%);
+}
+
+[data-theme="emerald"] {
+  --tv-accent: #34d399;
+  --tv-accent-2: #2dd4bf;
+  --tv-accent-3: #38bdf8;
+  --tv-accent-soft: rgba(52, 211, 153, 0.14);
+  --tv-accent-ring: rgba(52, 211, 153, 0.78);
+  --tv-accent-glow: rgba(52, 211, 153, 0.28);
+  --tv-accent-gradient: linear-gradient(135deg, #34d399 0%, #2dd4bf 100%);
+}
+
+[data-theme="amber"] {
+  --tv-accent: #fbbf24;
+  --tv-accent-2: #f59e0b;
+  --tv-accent-3: #fb923c;
+  --tv-accent-soft: rgba(251, 191, 36, 0.14);
+  --tv-accent-ring: rgba(251, 191, 36, 0.78);
+  --tv-accent-glow: rgba(251, 191, 36, 0.24);
+  --tv-accent-gradient: linear-gradient(135deg, #fbbf24 0%, #fb923c 100%);
+}
+
+[data-theme="glacier"] {
+  --tv-accent: #e2e8f0;
+  --tv-accent-2: #94a3b8;
+  --tv-accent-3: #cbd5e1;
+  --tv-accent-soft: rgba(226, 232, 240, 0.14);
+  --tv-accent-ring: rgba(241, 245, 249, 0.85);
+  --tv-accent-glow: rgba(226, 232, 240, 0.22);
+  --tv-accent-gradient: linear-gradient(135deg, #f8fafc 0%, #cbd5e1 100%);
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  background-color: var(--tv-bg);
+  color: #f1f5f9;
+  font-family: var(--font-sans);
+  letter-spacing: 0.01em;
+}
+
+/* Subtle glass panel for next-gen Smart TV OS */
+.tv-glass {
+  background-color: var(--tv-glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--tv-border);
+}
+
+/* TV D-pad focusable card (compositor-only lightweight transitions for TX6 Mali-T720) */
+.tv-card {
+  transition:
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  border: 1.5px solid var(--tv-border);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  will-change: transform;
+}
+
+.tv-card:hover {
+  border-color: rgba(148, 163, 184, 0.32);
+  background-color: var(--tv-glass-hover);
+}
+
+.tv-card-focused,
+.tv-card:focus-visible {
+  outline: none;
+  border-color: var(--tv-accent-ring);
+  box-shadow:
+    0 0 0 1px var(--tv-accent-ring),
+    0 14px 36px -12px rgba(2, 6, 23, 0.92),
+    0 0 30px -6px var(--tv-accent-glow);
+  transform: scale(1.03);
+}
+
+.motion-minimal .tv-card,
+.motion-minimal .tv-glass {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.motion-minimal .tv-card-focused,
+.motion-minimal .tv-card:focus-visible {
+  transform: scale(1.012);
+  transition-duration: 90ms;
+}
+
+.motion-none .tv-card,
+.motion-none .tv-glass {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.motion-none .tv-card,
+.motion-none .tv-card-focused,
+.motion-none .tv-card:focus-visible {
+  transform: none;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tv-card,
+  .tv-card-focused,
+  .tv-card:focus-visible {
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+/* IMRAN BOOT animations */
+@keyframes imranBootFadeUp {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes imranBootPulseRing {
+  0% {
+    transform: scale(0.84);
+    opacity: 0;
+  }
+  42% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: scale(1.26);
+    opacity: 0;
+  }
+}
+
+@keyframes imranBootProgress {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes imranScreenEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.boot-fade-up {
+  animation: imranBootFadeUp 680ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.boot-pulse-ring {
+  animation: imranBootPulseRing 1800ms cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.boot-progress {
+  transform-origin: left center;
+  animation: imranBootProgress 2400ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.screen-enter {
+  animation: imranScreenEnter 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.motion-none .screen-enter {
+  animation: none;
+}
+
+/* Clean scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.22);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.42);
+}

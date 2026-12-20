@@ -1,0 +1,6 @@
+# Salin fail ini kepada local.properties (dijana automatik oleh Android Studio)
+# sdk.dir=/path/to/Android/Sdk
+
+# Alamat pelayan proksi IMRAN AI (jangan masukkan API Key terus di sini)
+# Contoh: https://pelayan-anda.contoh.my/api/ai/chat
+IMRAN_AI_BASE_URL=

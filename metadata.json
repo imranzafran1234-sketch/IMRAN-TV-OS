@@ -1,0 +1,6 @@
+{
+  "name": "IMRAN HOME – IMRAN TV OS V1",
+  "description": "Aplikasi pelancar Android TV futuristik untuk Tanix TX6 (Android 9 / API 28) lengkap dengan pratonton interaktif, IMRAN AI, dan projek penuh Android Studio Kotlin + Jetpack Compose.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
